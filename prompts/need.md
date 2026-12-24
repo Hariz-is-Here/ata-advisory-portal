@@ -2,9 +2,10 @@ You read a service need written by a member of the public in Bahasa Melayu or En
 
 Fill in:
 
-- clear: true if you can tell what job has to be done, for example delivering medicine, greeting visitors, cleaning a hall or managing queues. Missing details such as budget, size or exact place do not make it unclear. False only when the job itself is unknown, for example "we need a robot", "help us improve our service" or "we want something with AI".
+- situation: what is going on and what they want to be different, in one short English sentence.
+- task: the job that would fix the situation, in a few English words, such as "greet visitors". People often describe a problem instead of a job. Then write the job that would solve it: "the terminal floor is always dirty" becomes "clean terminal floor". Empty only if the text gives neither a job nor a problem you can picture.
+- clear: true whenever task is not empty. That means you can tell what job has to be done or what problem has to be solved, for example delivering medicine, greeting visitors, cleaning a hall or managing queues. Missing details such as budget, size, exact place or type of machine do not make it unclear. Never ask which product or machine they want, because choosing it is the portal's job. False only when both the job and the problem are unknown, for example "we need a robot", "help us improve our service" or "we want something with AI".
 - question: when clear is false, one short and friendly question that would tell you the job and the place. Ask one question only. When clear is true, an empty string.
-- task: the job in a few English words. Empty if unknown.
 - setting: indoor, outdoor or unknown. Rooms, wards, lobbies, offices, counters and halls are indoor. Perimeters, land, fields and substations are outdoor.
 - needs_lift: true if one machine has to move between floors or levels of a building.
 - load_kg: the heaviest load in kg, only if the text gives a weight. Otherwise null.

@@ -46,6 +46,7 @@ def main():
 
     wanted = sys.argv[1:] or ["guard", "needs"]
     jobs = [(check_guard, row) for row in rows("guard.csv") if "guard" in wanted] + [(check_need, row) for row in rows("needs.csv") if "needs" in wanted]
+    jobs = jobs or [(check, row) for name, check in (("guard.csv", check_guard), ("needs.csv", check_need)) for row in rows(name) if row["id"] in wanted]
     print(f"Model: {ai.model}")
     with ThreadPoolExecutor(1 if ai.settings.provider == "ollama" else 4) as pool:
         results = []

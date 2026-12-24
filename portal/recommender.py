@@ -79,9 +79,10 @@ def load_catalogue(path=CATALOGUE) -> list[Product]:
 
 NUMBER = {"type": ["number", "null"]}
 NEED_SCHEMA = object_schema(
+    situation={"type": "string"},
+    task={"type": "string"},
     clear={"type": "boolean"},
     question={"type": "string"},
-    task={"type": "string"},
     setting={"type": "string", "enum": ["indoor", "outdoor", "unknown"]},
     needs_lift={"type": "boolean"},
     load_kg=NUMBER,
@@ -138,7 +139,7 @@ def describe(product: Product, found: list[str]) -> str:
     return (
         f"{product.id} | {product.name} | {product.category} | {product.use_case} | setting {product.setting} | payload {product.payload_kg:g} kg | "
         f"runtime {product.runtime_h:g} h | lift {'yes' if product.lift else 'no'} | languages {product.languages} | RM {product.price_rm} | "
-        f"lead time {product.lead_weeks} weeks | problems: {', '.join(found) or 'none'}"
+        f"lead time {product.lead_weeks} weeks" + (f" | can't meet this need: {', '.join(found)}" if found else "")
     )
 
 

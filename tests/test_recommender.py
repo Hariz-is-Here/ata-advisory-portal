@@ -7,7 +7,7 @@ HOSPITAL = "We need to deliver medicine across 3 floors of a hospital."
 
 def need(**changes):
     base = {
-        "clear": True, "question": "", "task": "deliver medicine", "setting": "indoor", "needs_lift": True,
+        "situation": "", "clear": True, "question": "", "task": "deliver medicine", "setting": "indoor", "needs_lift": True,
         "load_kg": None, "budget_rm": None, "deadline_weeks": None, "languages": [],
     }
     return {**base, **changes}
