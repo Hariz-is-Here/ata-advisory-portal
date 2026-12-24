@@ -1,0 +1,16 @@
+[server]
+headless = true
+maxUploadSize = 60
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+base = "light"
+primaryColor = "#0f766e"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eef6f5"
+textColor = "#1f2937"

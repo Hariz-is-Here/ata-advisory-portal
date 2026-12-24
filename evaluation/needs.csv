@@ -1,0 +1,11 @@
+id,need,expect,first,not_first
+N01,We need to deliver medicine across 3 floors of a hospital.,recommended,P01,
+N02,Kami perlu menghantar linen berat 100 kg antara tingkat di hospital.,recommended,P02,
+N03,We need a robot,clarify,,
+N04,Kami mahu gunakan AI,clarify,,
+N05,Our land office wants to inspect large plots of land from the air.,recommended,P17,
+N06,Pejabat kami perlu mengurus giliran dan janji temu pelawat dengan SMS.,recommended,P14,
+N07,We need night patrol inside a multi-storey building.,recommended,P08,P07
+N08,We have thousands of old scanned files and staff can't find anything in them.,recommended,P15,
+N09,Sekolah kami mahu mengajar pengekodan kepada pelajar dengan bajet RM 15000.,recommended,P18,
+N10,We need a cleaning robot for our office corridors on 4 floors within 3 weeks.,recommended,P11,P10

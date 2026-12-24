@@ -1,0 +1,56 @@
+name: ata-advisory-portal
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: portal
+      POSTGRES_DB: portal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "python make_env.py" first}
+    ports:
+      - "127.0.0.1:5437:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d portal"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: .
+    image: ata-advisory-portal
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8600:8600"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://127.0.0.1:8600/health').raise_for_status()"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  ui:
+    image: ata-advisory-portal
+    command: ["streamlit", "run", "ui/app.py", "--server.port", "8601", "--server.address", "0.0.0.0"]
+    environment:
+      API_URL: http://api:8600
+    ports:
+      - "127.0.0.1:8601:8601"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  dbdata:

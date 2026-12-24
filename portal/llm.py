@@ -1,0 +1,61 @@
+import json
+
+import openai
+from openai import OpenAI
+
+from portal.settings import ROOT, VECTOR_SIZE, Settings
+
+PROMPTS = ROOT / "prompts"
+BATCH = 16
+
+
+class ModelError(RuntimeError):
+    pass
+
+
+def object_schema(**properties) -> dict:
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+class AI:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.model = settings.model
+        self.embedding_model = settings.embedding_model
+        self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=180, max_retries=1)
+
+    def ask(self, prompt: str, content: str, schema: dict) -> dict:
+        local = self.settings.provider == "ollama"
+        options = {"temperature": 0, "reasoning_effort": "none"} if local else {"reasoning_effort": "low"}
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {"role": "system", "content": (PROMPTS / f"{prompt}.md").read_text(encoding="utf-8")},
+                    {"role": "user", "content": content},
+                ],
+                response_format={"type": "json_schema", "json_schema": {"name": prompt, "strict": not local, "schema": schema}},
+                max_completion_tokens=3000,
+                **options,
+            )
+            data = json.loads(response.choices[0].message.content or "")
+        except openai.OpenAIError as error:
+            raise ModelError(f"{type(error).__name__} from {self.settings.provider}") from error
+        except (ValueError, IndexError) as error:
+            raise ModelError("The model did not return valid JSON") from error
+        if not isinstance(data, dict) or any(key not in data for key in schema["required"]):
+            raise ModelError("The model left out part of its answer")
+        return data
+
+    def embed(self, texts: list[str]) -> list[str]:
+        options = {"dimensions": VECTOR_SIZE} if self.settings.provider == "openai" else {}
+        vectors = []
+        try:
+            for start in range(0, len(texts), BATCH):
+                reply = self.client.embeddings.create(model=self.embedding_model, input=texts[start : start + BATCH], encoding_format="float", **options)
+                vectors += [item.embedding for item in reply.data]
+        except openai.OpenAIError as error:
+            raise ModelError(f"{type(error).__name__} from {self.settings.provider}") from error
+        if any(len(vector) != VECTOR_SIZE for vector in vectors):
+            raise ModelError(f"The embedding model must give {VECTOR_SIZE} numbers per text")
+        return ["[" + ",".join(f"{number:.6f}" for number in vector) + "]" for vector in vectors]

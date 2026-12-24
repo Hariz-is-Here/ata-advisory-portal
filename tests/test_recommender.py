@@ -1,0 +1,72 @@
+import pytest
+
+from portal.recommender import load_catalogue, prices, problems
+
+HOSPITAL = "We need to deliver medicine across 3 floors of a hospital."
+
+
+def need(**changes):
+    base = {
+        "clear": True, "question": "", "task": "deliver medicine", "setting": "indoor", "needs_lift": True,
+        "load_kg": None, "budget_rm": None, "deadline_weeks": None, "languages": [],
+    }
+    return {**base, **changes}
+
+
+def pick(product_id, fit="strong", reason="Made for this."):
+    return {"id": product_id, "fit": fit, "reason": reason}
+
+
+def test_catalogue():
+    products = load_catalogue()
+    assert len(products) == 18
+    assert {product.id for product in products if product.lift} == {"P01", "P02", "P08", "P11", "P12"}
+    assert prices("80k-120k") == [80000, 120000]
+    assert prices("20k-60k per site") == [20000, 60000]
+
+
+@pytest.mark.parametrize(
+    "product_id, changes, expected",
+    [
+        ("P03", {}, ["can't use lifts"]),
+        ("P01", {}, []),
+        ("P15", {}, []),
+        ("P01", {"load_kg": 60}, ["carries up to 30 kg"]),
+        ("P04", {"needs_lift": False, "load_kg": 5}, ["not made to carry loads"]),
+        ("P07", {"needs_lift": False}, ["made for outdoor use"]),
+        ("P13", {"needs_lift": False, "setting": "outdoor"}, []),
+        ("P02", {"budget_rm": 100000}, ["starts above the budget (RM 150k-220k)"]),
+        ("P02", {"deadline_weeks": 4}, ["takes 10 weeks to arrive"]),
+        ("P08", {"languages": ["BM", "EN"]}, ["doesn't support BM"]),
+    ],
+)
+def test_problems_found_in_code(product_id, changes, expected):
+    product = next(product for product in load_catalogue() if product.id == product_id)
+    assert problems(product, need(**changes), "en") == expected
+
+
+def test_product_with_a_problem_can_not_be_first(client, public, ai):
+    ai.replies["need"] = need()
+    ai.replies["recommend"] = {"picks": [pick("P03"), pick("P01"), pick("P02", "partial")]}
+    result = client.post("/recommend", headers=public, json={"need": HOSPITAL}).json()
+    assert [(item["id"], item["fit"]) for item in result["picks"]] == [("P01", "strong"), ("P02", "partial"), ("P03", "weak")]
+    assert result["picks"][2]["problems"] == ["can't use lifts"]
+
+
+def test_made_up_products_and_numbers_are_removed(client, public, ai):
+    ai.replies["need"] = need()
+    ai.replies["recommend"] = {"picks": [pick("P99"), pick("P01", reason="It carries 500 kg."), pick("P01"), pick("P02", reason="It carries 150 kg and costs from RM 150,000.")]}
+    picks = client.post("/recommend", headers=public, json={"need": HOSPITAL}).json()["picks"]
+    assert len({item["id"] for item in picks}) == 3
+    assert "500" not in picks[0]["reason"]
+    assert picks[1]["reason"] == "It carries 150 kg and costs from RM 150,000."
+    assert picks[2]["fit"] == "weak"
+
+
+def test_only_one_clarifying_question(client, public, ai):
+    ai.replies["need"] = need(clear=False, question="What should it do?", task="")
+    ai.replies["recommend"] = {"picks": [pick("P04"), pick("P05"), pick("P16")]}
+    first = client.post("/recommend", headers=public, json={"need": "We need a robot"}).json()
+    assert (first["outcome"], first["answer"]) == ("clarify", "What should it do?")
+    second = client.post("/recommend", headers=public, json={"need": "We need a robot", "asked": first["answer"], "reply": "not sure"}).json()
+    assert second["outcome"] == "recommended"
