@@ -10,7 +10,6 @@ from portal.db import create_tables, open_pool
 from portal.llm import AI
 from portal.recommender import build_graph, load_catalogue
 
-
 router = APIRouter()
 
 
