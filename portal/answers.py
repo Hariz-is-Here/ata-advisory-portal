@@ -42,7 +42,7 @@ def check_citations(citations: list[dict], passages: list[dict]) -> list[dict]:
 
 
 def answer(conn, ai: AI, question: str, language: str) -> dict | None:
-    passages = documents.search(conn, ai, question, language)
+    passages = documents.search(conn, ai, question)
     if not passages:
         return None
     listed = "\n\n".join(

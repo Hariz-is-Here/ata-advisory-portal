@@ -10,6 +10,8 @@ ENGLISH = set(
     "the and of to in for with is are was were this that what who when where which how why we i you they not can could should need want "
     "has have on at by or will be do does a an our your all each about if more from government public please tell list explain give".split()
 )
+TOPIC_WORDS = set("satu dua tiga kerajaan awam garis panduan sistem ubat penghantaran pejabat government public".split())
+COMMON_WORDS = (MALAY | ENGLISH) - TOPIC_WORDS
 
 
 def detect(text: str) -> str:

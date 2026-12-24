@@ -79,6 +79,8 @@ def test_printed_page_numbers():
     pages = ["Cover", "Contents"] + [f"Text of the page\n{number}" for number in range(1, 9)]
     assert printed_offset(pages) == -2
     assert printed_offset(["one", "two", "three"]) is None
+    footers = ["Cover"] + [f"Text of the page\nCHAPTER NAME {number}\nGuideline" for number in range(1, 9)]
+    assert printed_offset(footers) == -1
 
 
 def test_long_page_is_split_without_losing_text():
