@@ -1,3 +1,4 @@
+import re
 import unicodedata
 
 from portal import documents
@@ -5,7 +6,9 @@ from portal.language import NAMES
 from portal.llm import AI, object_schema
 
 MIN_QUOTE = 15
+LIGATURES = re.compile("ff[il]|f[fil]")
 SCHEMA = object_schema(
+    passages_say={"type": "string"},
     found={"type": "boolean"},
     answer={"type": "string"},
     citations={
@@ -21,7 +24,8 @@ TRY_AGAIN = (
 
 def plain(text: str) -> str:
     text = unicodedata.normalize("NFKC", text).casefold()
-    return "".join(letter for letter in text if letter.isalnum())
+    letters = "".join(letter for letter in text if letter.isalnum())
+    return LIGATURES.sub("", letters)
 
 
 def check_citations(citations: list[dict], passages: list[dict]) -> list[dict]:

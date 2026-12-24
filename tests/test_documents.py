@@ -1,5 +1,6 @@
 from conftest import make_pdf
 
+from portal.answers import check_citations
 from portal.documents import printed_offset, split_page
 from portal.llm import ModelError
 
@@ -88,3 +89,10 @@ def test_long_page_is_split_without_losing_text():
     pieces = split_page(text)
     assert all(len(piece) <= 900 for piece in pieces)
     assert all(any(f"number {number} is" in piece for piece in pieces) for number in range(200))
+
+
+def test_quote_matches_a_pdf_that_lost_its_joined_letters():
+    passage = {"document": "A", "page_no": 19, "printed_no": 18, "text": "Articial Narrow Intelligence is dened as a system for specic tasks"}
+    quote = "Artificial Narrow Intelligence is defined as a system for specific tasks"
+    assert check_citations([{"passage": 1, "quote": quote}], [passage])[0]["page"] == 19
+    assert check_citations([{"passage": 1, "quote": quote.replace("specific", "general")}], [passage]) == []

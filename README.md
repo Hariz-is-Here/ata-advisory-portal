@@ -95,10 +95,11 @@ docker compose up -d db
 python -m pytest
 ```
 
-This one asks the real model and prints every answer, right or wrong:
+These ask the real model and print every answer, right or wrong. The second one needs the documents to be uploaded first:
 
 ```
 python evaluation/check_model.py
+python evaluation/check_answers.py
 ```
 
 ## Known limitations
