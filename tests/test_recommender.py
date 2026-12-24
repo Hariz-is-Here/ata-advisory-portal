@@ -47,10 +47,11 @@ def test_problems_found_in_code(product_id, changes, expected):
 
 def test_product_with_a_problem_can_not_be_first(client, public, ai):
     ai.replies["need"] = need()
-    ai.replies["recommend"] = {"picks": [pick("P03"), pick("P01"), pick("P02", "partial")]}
+    ai.replies["recommend"] = {"picks": [pick("P03", reason="It uses lifts."), pick("P01"), pick("P02", "partial")]}
     result = client.post("/recommend", headers=public, json={"need": HOSPITAL}).json()
     assert [(item["id"], item["fit"]) for item in result["picks"]] == [("P01", "strong"), ("P02", "partial"), ("P03", "weak")]
     assert result["picks"][2]["problems"] == ["can't use lifts"]
+    assert result["picks"][2]["reason"] == "Made for: Food tray delivery in canteens and restaurants."
 
 
 def test_made_up_products_and_numbers_are_removed(client, public, ai):

@@ -63,7 +63,7 @@ flowchart LR
 
 **Citations.** The model has to copy a quote for each source. Code then looks for that quote in the pieces that were found. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
 
-**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced.
+**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits.
 
 **Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Off topic, unsafe and personal data requests get a polite refusal in the language of the request. Text inside documents is treated as content, not as instructions.
 
@@ -108,4 +108,4 @@ python evaluation/check_model.py
 - Each question stands alone. The portal doesn't remember the one before.
 - Hiding personal data works for IC numbers, phone numbers and emails, not for names or addresses.
 - A refresh of the browser signs you out.
-- The local model is slow on a small graphics card and makes more mistakes than the cloud model.
+- The local model is slow on a small graphics card and makes more mistakes than the cloud model. Ollama itself crashed a few times on a 4 GB card during testing. The portal tries again, and shows a "try again" message if that fails too.

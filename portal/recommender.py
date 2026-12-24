@@ -162,7 +162,7 @@ def finish_picks(picks: list[dict], products: list[Product], found: dict[str, li
         product = by_id[product_id]
         known = digits(describe(product, found[product_id]) + " " + need_text)
         known |= {f"{price:g}" if price < 1000 else str(int(price)) for price in prices(product.price_rm)}
-        if not reason or not digits(reason) <= known:
+        if found[product_id] or not reason or not digits(reason) <= known:
             label = {"en": "Made for", "ms": "Dibuat untuk"}[language]
             reason = f"{label}: {product.use_case}."
         if found[product_id]:

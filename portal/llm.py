@@ -22,11 +22,11 @@ class AI:
         self.settings = settings
         self.model = settings.model
         self.embedding_model = settings.embedding_model
-        self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=180, max_retries=1)
+        self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=180, max_retries=3)
 
     def ask(self, prompt: str, content: str, schema: dict) -> dict:
         local = self.settings.provider == "ollama"
-        options = {"temperature": 0, "reasoning_effort": "none"} if local else {"reasoning_effort": "low"}
+        options = {"temperature": 0, "presence_penalty": 0, "reasoning_effort": "none"} if local else {"reasoning_effort": "low"}
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
