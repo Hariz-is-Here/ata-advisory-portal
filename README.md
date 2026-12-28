@@ -143,7 +143,7 @@ With `qwen3.5:4b` instead of Gemini an earlier version got 15 of 18 on the first
 - A refresh of the browser signs you out.
 - The free Gemini tier has limits per minute and per day, and Google may use what you send to improve its products. Use it only with public documents.
 - The brief says the PDFs and catalogue.csv were attached to the email, but my email only had the brief. I downloaded the PDFs from the links in the brief and typed the catalogue from its table. If your copies are different, the page numbers may differ too.
-- The local model is slow on a small graphics card and makes more mistakes than the cloud model. Ollama itself crashed a few times on a 4 GB card during testing. The portal tries again, and shows a "try again" message if that fails too.
+- The local model is slow on a small graphics card and makes more mistakes than the cloud model. Ollama itself crashed a few times on a 4 GB card during testing, both when answering and when indexing. The portal tries again. If that fails too, a question gets a "try again" message and a document gets an "Index again" button.
 
 ## Security
 

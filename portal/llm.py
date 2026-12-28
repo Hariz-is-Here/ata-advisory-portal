@@ -1,4 +1,5 @@
 import json
+import time
 
 import openai
 from openai import OpenAI
@@ -7,6 +8,7 @@ from portal.settings import ROOT, VECTOR_SIZE, Settings
 
 PROMPTS = ROOT / "prompts"
 BATCH = 16
+CRASH_WAITS = (2, 5, 0)
 
 
 class ModelError(RuntimeError):
@@ -50,14 +52,23 @@ class AI:
             raise ModelError("The model left out part of its answer")
         return data
 
-    def embed(self, texts: list[str]) -> list[str]:
+    def embed_batch(self, texts: list[str]) -> list[list[float]]:
         options = {} if self.settings.local_search else {"dimensions": VECTOR_SIZE}
+        for wait in CRASH_WAITS:
+            try:
+                reply = self.search_client.embeddings.create(model=self.embedding_model, input=texts, encoding_format="float", **options)
+                return [item.embedding for item in reply.data]
+            except openai.BadRequestError:
+                if not self.settings.local_search or not wait:
+                    raise
+                time.sleep(wait)
+
+    def embed(self, texts: list[str]) -> list[str]:
         place = "ollama" if self.settings.local_search else self.settings.provider
         vectors = []
         try:
             for start in range(0, len(texts), BATCH):
-                reply = self.search_client.embeddings.create(model=self.embedding_model, input=texts[start : start + BATCH], encoding_format="float", **options)
-                vectors += [item.embedding for item in reply.data]
+                vectors += self.embed_batch(texts[start : start + BATCH])
         except openai.OpenAIError as error:
             raise ModelError(f"{type(error).__name__} from {place}") from error
         if any(len(vector) != VECTOR_SIZE for vector in vectors):
