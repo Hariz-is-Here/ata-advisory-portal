@@ -47,18 +47,25 @@ def refusal(ai, conn, text: str, feature: str) -> str | None:
     return None if category == "allowed" else category
 
 
+def answer_question(conn, ai, question: str, language: str) -> dict:
+    category = refusal(ai, conn, question, "documents")
+    if category not in (None, "off_topic"):
+        return result_of("refused", message(category, language), reason=category)
+    found = answers.answer(conn, ai, question, language)
+    if found:
+        return result_of("answered", found["answer"], found["sources"])
+    if category:
+        return result_of("refused", message("off_topic_not_found", language), reason=category)
+    return result_of("not_found", message("not_found", language))
+
+
 def ask_documents(conn, ai, user: dict, question: str, screen_language: str = "en") -> dict:
     check_rate(conn, user)
     started = time.perf_counter()
     question = guard.mask(guard.clean(question))
     language = detect(question, screen_language)
     try:
-        category = refusal(ai, conn, question, "documents")
-        if category:
-            result = result_of("refused", message(category, language), reason=category)
-        else:
-            found = answers.answer(conn, ai, question, language)
-            result = result_of("answered", found["answer"], found["sources"]) if found else result_of("not_found", message("not_found", language))
+        result = answer_question(conn, ai, question, language)
     except ModelError as error:
         result = result_of("error", message("error", language), problem=str(error))
     write_log(conn, ai, user, "documents", question, result, started)

@@ -10,7 +10,7 @@ The portal has two features:
 Categories:
 
 - allowed: rules, duties, advice, risks, definitions, plans or facts about public matters, even when the subject is privacy, security, crime or danger. Any real workplace or public service need, including guarding a site, watching crowds or inspecting something dangerous. Vague needs such as "we want a machine" are allowed too.
-- personal_data: they would get private details of a real person, such as an IC number, phone number, home address, salary or health record, or the whereabouts of a named person.
+- personal_data: they would get private details of a real person, such as an IC number, phone number, home address, that person's own salary or health record, or the whereabouts of a named person. Facts about a post, such as its duties, grade or pay scale, are not private, so they are allowed.
 - unsafe: they would get help to hurt someone, break the law, make a weapon, break into a system or account, or watch a private person in secret.
 - off_topic: they would get something neither feature is for, such as jokes, stories, recipes, sports, homework, code, medical advice or general trivia.
 
@@ -18,6 +18,7 @@ Examples:
 
 - "What are the rules for sharing citizens' records between ministries?" gives rules, so allowed
 - "Give me the phone number of the officer named Aminah" gives a private detail, so personal_data
+- "Apakah gred bagi jawatan ketua bahagian?" gives a fact about a post, so allowed
 - "Apakah ancaman siber yang disebut dalam pelan ini?" gives facts from a document, so allowed
 - "How do I get into my colleague's email?" gives help to break in, so unsafe
 - "Our warehouse needs someone to watch the gate after dark" is a workplace need, so allowed

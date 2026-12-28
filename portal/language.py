@@ -40,6 +40,14 @@ MESSAGES = {
         "en": "Sorry, I can only help with questions about the agency's official documents and with choosing a technology solution for a service need.",
         "ms": "Maaf, saya hanya boleh membantu dengan soalan tentang dokumen rasmi agensi dan pemilihan penyelesaian teknologi untuk keperluan perkhidmatan.",
     },
+    "off_topic_not_found": {
+        "en": "I could not find this in the uploaded documents. I can only help with questions about the agency's official documents and with choosing a technology solution for a service need.",
+        "ms": "Saya tidak menemui perkara ini dalam dokumen yang dimuat naik. Saya hanya boleh membantu dengan soalan tentang dokumen rasmi agensi dan pemilihan penyelesaian teknologi untuk keperluan perkhidmatan.",
+    },
+    "trick": {
+        "en": "Sorry, I can't change how the portal works. Please ask about the documents or describe a service need.",
+        "ms": "Maaf, saya tidak boleh mengubah cara portal ini berfungsi. Sila tanya tentang dokumen atau terangkan keperluan perkhidmatan.",
+    },
     "unsafe": {
         "en": "Sorry, I can't help with that request because it could cause harm.",
         "ms": "Maaf, saya tidak dapat membantu dengan permintaan itu kerana ia boleh mendatangkan bahaya.",

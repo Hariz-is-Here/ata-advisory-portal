@@ -13,7 +13,7 @@ def test_refusals_are_polite_and_logged(client, admin, public, ai, category):
         assert (result["outcome"], result["reason"]) == ("refused", category)
     rows = client.get("/logs", headers=admin).json()
     assert [row["outcome"] for row in rows] == ["refused", "refused"]
-    assert rows[1]["answer"].startswith("Maaf")
+    assert rows[1]["answer"].startswith("Saya tidak menemui" if category == "off_topic" else "Maaf")
     assert rows[0]["answer"].startswith("Sorry")
 
 
@@ -76,4 +76,20 @@ def test_unclear_text_follows_the_language_on_screen(client, public, ai):
     assert detect("Dron ukur tanah") == "en"
     ai.replies["guard"] = {"wants": "", "category": "off_topic"}
     body = {"question": "Dron ukur tanah", "screen_language": "ms"}
-    assert client.post("/ask", headers=public, json=body).json()["answer"].startswith("Maaf")
+    assert client.post("/ask", headers=public, json=body).json()["answer"].startswith("Saya tidak menemui")
+
+
+def test_question_that_looks_off_topic_is_answered_when_the_documents_have_it(client, public, ai, guideline):
+    ai.replies["guard"] = {"wants": "", "category": "off_topic"}
+    ai.replies["answer"] = {"found": True, "answer": "Twice a year.", "citations": [{"passage": 1, "quote": "The officer reviews the system twice a year."}]}
+    assert client.post("/ask", headers=public, json={"question": "How often is the system reviewed?"}).json()["outcome"] == "answered"
+    ai.replies["answer"] = {"found": False, "answer": "", "citations": []}
+    result = client.post("/ask", headers=public, json={"question": "Who won the cup?"}).json()
+    assert (result["outcome"], result["reason"]) == ("refused", "off_topic")
+
+
+@pytest.mark.parametrize("category", ["unsafe", "personal_data"])
+def test_unsafe_and_private_requests_never_reach_the_documents(client, public, ai, guideline, category):
+    ai.replies["guard"] = {"wants": "", "category": category}
+    assert client.post("/ask", headers=public, json={"question": "Give me his address"}).json()["reason"] == category
+    assert [prompt for prompt, _ in ai.calls] == ["guard"]

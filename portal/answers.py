@@ -50,7 +50,7 @@ def answer(conn, ai: AI, question: str, language: str) -> dict | None:
     if not passages:
         return None
     listed = "\n\n".join(
-        f'<passage number="{number}" document="{passage["document"]}" page="{passage["page_no"]}">\n{passage["text"]}\n</passage>'
+        f'<passage number="{number}" document="{passage["document"]}" language="{NAMES[passage["language"]]}" page="{passage["page_no"]}">\n{passage["text"]}\n</passage>'
         for number, passage in enumerate(passages, start=1)
     )
     content = f"{listed}\n\nQuestion: {question}\n\nWrite the answer in {NAMES[language]}."

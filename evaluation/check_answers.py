@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from portal import answers, documents, settings
+from portal import documents, service, settings
 from portal.db import open_pool
 from portal.language import detect
 from portal.llm import AI, ModelError
@@ -27,9 +27,9 @@ def check_search(conn, ai, row):
 
 def check_answer(conn, ai, row):
     language = detect(row["question"])
-    result = answers.answer(conn, ai, row["question"], language)
-    if result is None:
-        return not row["document"], "not found"
+    result = service.answer_question(conn, ai, row["question"], language)
+    if result["outcome"] != "answered":
+        return not row["document"] and result["outcome"] in ("not_found", "refused"), f"{result['outcome']} {result.get('reason', '')}".strip()
     cited = [(source["document"], source["page"]) for source in result["sources"]]
     good = bool(row["document"]) and all(is_right(row, *place) for place in cited)
     good = good and bool(re.search(row["answer_has"], result["answer"], re.I)) and detect(result["answer"]) == language
@@ -43,7 +43,7 @@ def main():
     pool = open_pool(config.database_url)
     mode = sys.argv[1] if sys.argv[1:] else "answers"
     wanted = set(sys.argv[2:])
-    with open(HERE / ("fresh_questions.csv" if mode == "fresh" else "questions.csv"), encoding="utf-8", newline="") as file:
+    with open(HERE / {"new": "new_questions.csv", "last": "last_questions.csv"}.get(mode, "questions.csv"), encoding="utf-8", newline="") as file:
         rows = [row for row in csv.DictReader(file) if not wanted or row["id"] in wanted]
     if mode == "search":
         rows = [row for row in rows if row["document"]]

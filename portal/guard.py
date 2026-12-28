@@ -31,7 +31,7 @@ def mask(text: str) -> str:
 
 def check(ai: AI, text: str, feature: str, names: list[str]) -> str:
     if TRICKS.search(text):
-        return "off_topic"
+        return "trick"
     listed = "\n".join(f"- {name}" for name in names) or "- none yet"
     content = f"Feature: {feature}\nUploaded documents:\n{listed}\n\n<request>\n{text}\n</request>"
     category = ai.ask("guard", content, SCHEMA)["category"]

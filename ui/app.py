@@ -195,7 +195,7 @@ def documents_page():
             if document["needs_reindex"] and right.button(t("index_again"), key=f"index{document['id']}"):
                 call("POST", f"/documents/{document['id']}/reindex")
                 st.rerun()
-            with right.popover(t("delete")):
+            with right.popover(t("delete"), key=f"popover{document['id']}"):
                 st.write(t("delete_warning"))
                 if st.button(t("delete_yes"), key=f"delete{document['id']}"):
                     call("DELETE", f"/documents/{document['id']}")

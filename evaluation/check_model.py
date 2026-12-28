@@ -48,10 +48,10 @@ def main():
             time.sleep(wait)
         return row, good, got, time.perf_counter() - started
 
-    wanted = sys.argv[1:] or ["guard", "needs", "fresh"]
+    wanted = sys.argv[1:] or ["guard", "needs", "new"]
     jobs = [(check_guard, row) for row in rows("guard.csv") if "guard" in wanted] + [(check_need, row) for row in rows("needs.csv") if "needs" in wanted]
-    jobs += [(check_need, row) for row in rows("fresh_needs.csv") if "fresh" in wanted]
-    jobs = jobs or [(check, row) for name, check in (("guard.csv", check_guard), ("needs.csv", check_need), ("fresh_needs.csv", check_need)) for row in rows(name) if row["id"] in wanted]
+    jobs += [(check, row) for name, check in (("new_guard.csv", check_guard), ("new_needs.csv", check_need)) for row in rows(name) if "new" in wanted]
+    jobs = jobs or [(check, row) for name, check in (("guard.csv", check_guard), ("needs.csv", check_need), ("new_guard.csv", check_guard), ("new_needs.csv", check_need)) for row in rows(name) if row["id"] in wanted]
     print(f"Model: {ai.model}")
     with ThreadPoolExecutor(1 if ai.settings.provider == "ollama" else 4) as pool:
         results = []
