@@ -12,6 +12,8 @@ from portal.settings import ROOT
 CATALOGUE = ROOT / "data" / "catalogue.csv"
 USE_CASES_MS = ROOT / "data" / "use_cases_ms.csv"
 FITS = ("strong", "partial", "weak")
+LANGUAGE_WORDS = re.compile(r"\b(BM|bahasa|melayu|malay|english|inggeris|chinese|mandarin|cina|tamil|languages?)\b", re.I)
+FALSE_CLAIMS = re.compile(r"\b(stairs?|tangga)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class Product:
     languages: str
     price_rm: str
     lead_weeks: int
+    use_case_ms: str
 
     @property
     def moves(self) -> bool:
@@ -60,6 +63,8 @@ def load_catalogue(path=CATALOGUE) -> list[Product]:
         "price": "price_rm",
         "leadtime": "lead_weeks",
     }
+    with open(USE_CASES_MS, encoding="utf-8", newline="") as file:
+        malay = {row["ID"]: row["Kegunaan"] for row in csv.DictReader(file)}
     products = []
     with open(path, encoding="utf-8-sig", newline="") as file:
         for row in csv.DictReader(file):
@@ -74,16 +79,13 @@ def load_catalogue(path=CATALOGUE) -> list[Product]:
             values["lift"] = values["lift"].lower() in ("yes", "true", "y", "1")
             values["lead_weeks"] = int(values["lead_weeks"])
             values["price_rm"] = values["price_rm"].replace("–", "-")
+            values["use_case_ms"] = malay.get(values["id"], values["use_case"])
             products.append(Product(**values))
     return products
 
 
 def made_for(product: Product, language: str) -> str:
-    if language == "en":
-        return f"Made for: {product.use_case}."
-    with open(USE_CASES_MS, encoding="utf-8", newline="") as file:
-        malay = {row["ID"]: row["Kegunaan"] for row in csv.DictReader(file)}
-    return f"Dibuat untuk: {malay.get(product.id, product.use_case)}."
+    return f"Made for: {product.use_case}." if language == "en" else f"Dibuat untuk: {product.use_case_ms}."
 
 
 NUMBER = {"type": ["number", "null"]}
@@ -155,10 +157,11 @@ def budget_note(product: Product, need: dict, language: str) -> str:
     return ""
 
 
-def describe(product: Product, found: list[str]) -> str:
+def describe(product: Product, found: list[str], language: str) -> str:
+    use_case = product.use_case if language == "en" else f"{product.use_case} ({product.use_case_ms})"
     return (
-        f"{product.id} | {product.name} | {product.category} | {product.use_case} | setting {product.setting} | payload {product.payload_kg:g} kg | "
-        f"runtime {product.runtime_h:g} h | lift {'yes' if product.lift else 'no'} | languages {product.languages} | RM {product.price_rm} | "
+        f"{product.id} | {product.name} | {product.category} | {use_case} | setting {product.setting} | payload {product.payload_kg:g} kg | "
+        f"runtime {product.runtime_h:g} h | can ride lifts: {'yes' if product.lift else 'no'} | languages {product.languages} | RM {product.price_rm} | "
         f"lead time {product.lead_weeks} weeks" + (f" | can't meet this need: {', '.join(found)}" if found else "")
     )
 
@@ -180,9 +183,9 @@ def finish_picks(picks: list[dict], products: list[Product], found: dict[str, li
     results = []
     for product_id, (fit, reason) in chosen.items():
         product = by_id[product_id]
-        known = digits(describe(product, found[product_id]) + " " + need_text)
+        known = digits(describe(product, found[product_id], language) + " " + need_text)
         known |= {f"{price:g}" if price < 1000 else str(int(price)) for price in prices(product.price_rm)}
-        if found[product_id] or not reason or not digits(reason) <= known:
+        if found[product_id] or not reason or FALSE_CLAIMS.search(reason) or not digits(reason) <= known:
             reason = made_for(product, language)
         if found[product_id]:
             fit = "weak"
@@ -203,7 +206,8 @@ class State(TypedDict, total=False):
 def build_graph(ai: AI, products: list[Product]):
     def read_need(state: State) -> State:
         content = f"<need>\n{state['text']}\n</need>\n\nWrite the question in {NAMES[state['language']]}."
-        return {"need": ai.ask("need", content, NEED_SCHEMA)}
+        need = ai.ask("need", content, NEED_SCHEMA)
+        return {"need": need if LANGUAGE_WORDS.search(state["text"]) else {**need, "languages": []}}
 
     def next_step(state: State) -> str:
         return "clarify" if state["may_ask"] and not state["need"]["clear"] else "recommend"
@@ -214,7 +218,7 @@ def build_graph(ai: AI, products: list[Product]):
     def recommend(state: State) -> State:
         language = state["language"]
         found = {product.id: problems(product, state["need"], language) for product in products}
-        listed = "\n".join(describe(product, found[product.id]) for product in products)
+        listed = "\n".join(describe(product, found[product.id], language) for product in products)
         content = f"<need>\n{state['text']}\n</need>\n\nTask in short: {state['need']['task']}\n\nCatalogue:\n{listed}\n\nWrite the reasons in {NAMES[language]}."
         reply = ai.ask("recommend", content, RANK_SCHEMA)
         picks = finish_picks(reply["picks"], products, found, state["text"], language)

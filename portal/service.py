@@ -67,7 +67,7 @@ def ask_documents(conn, ai, user: dict, question: str, screen_language: str = "e
     try:
         result = answer_question(conn, ai, question, language)
     except ModelError as error:
-        result = result_of("error", message("error", language), problem=str(error))
+        result = result_of("error", message("error", language), problem=str(error) if user["role"] == "admin" else "")
     write_log(conn, ai, user, "documents", question, result, started)
     return result
 
@@ -91,6 +91,6 @@ def recommend(conn, ai, graph, user: dict, need: str, asked: str = "", reply: st
                 summary = "\n".join(f"{number}. {pick['name']} ({pick['fit']}): {pick['reason']}" for number, pick in enumerate(picks, start=1))
                 result = result_of("recommended", summary, [{"product": pick["id"], "name": pick["name"], "fit": pick["fit"]} for pick in picks], picks=picks)
     except ModelError as error:
-        result = result_of("error", message("error", language), problem=str(error))
+        result = result_of("error", message("error", language), problem=str(error) if user["role"] == "admin" else "")
     write_log(conn, ai, user, "recommend", text, result, started)
     return result

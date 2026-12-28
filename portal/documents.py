@@ -1,5 +1,6 @@
 import hashlib
 import re
+import textwrap
 from collections import Counter
 
 import pypdfium2
@@ -9,10 +10,29 @@ from portal.language import COMMON_WORDS, detect
 from portal.llm import AI, ModelError
 
 MAX_BYTES = 300 * 1024 * 1024
-CHUNK_SIZE = 900
-OVERLAP = 150
+CHUNK_SIZE = 600
+OVERLAP = 100
 MIN_PAGE_TEXT = 20
-CANDIDATES = 15
+CANDIDATES = 30
+BY_RARE_WORDS = """
+with weights as (
+    select word, ln((select count(*) from chunks)::float / count(*)) as weight
+    from unnest(%(words)s::text[]) as word join chunks c on c.words @@ word::tsquery
+    group by word
+)
+select c.id, c.document_id, c.page_no
+from chunks c join documents d on d.id = c.document_id join weights w on c.words @@ w.word::tsquery
+where d.status = 'ready' and d.embedding_model = %(model)s
+group by c.id
+order by sum(w.weight) desc, c.id
+limit %(limit)s
+"""
+PAGE = """
+select p.text, p.page_no, p.printed_no, d.name as document, d.language
+from pages p join documents d on d.id = p.document_id
+where p.document_id = %s and p.page_no = %s
+"""
+CODE_NAME = re.compile(r"[0-9a-f-]{16,}", re.I)
 RRF_K = 60
 
 
@@ -49,6 +69,11 @@ def printed_offset(pages: list[str]) -> int | None:
     return offset if count >= 3 and count >= len(pages) * 0.4 else None
 
 
+def title_from(pages: list[str]) -> str:
+    first = next(page for page in pages if len(page) >= MIN_PAGE_TEXT)
+    return textwrap.shorten(" ".join(first.split()), 80, placeholder="")
+
+
 def split_page(text: str) -> list[str]:
     pieces = []
     start = 0
@@ -79,6 +104,8 @@ def add_document(conn, name: str, data: bytes, username: str) -> int:
     empty = sum(len(page) < MIN_PAGE_TEXT for page in pages)
     if empty == len(pages):
         raise DocumentError("No text could be read from this PDF. It looks like a scan, which this portal can't read yet.")
+    if CODE_NAME.fullmatch(name):
+        name = title_from(pages)
     offset = printed_offset(pages)
     try:
         with conn.transaction():
@@ -136,29 +163,38 @@ def named_documents(conn, words: list[str], model: str) -> list[int]:
 
 
 def search(conn, ai: AI, question: str) -> list[dict]:
-    vector = ai.embed([question])[0]
     words = [word for word in dict.fromkeys(re.findall(r"\w+", question.lower())) if len(word) > 2 and word not in COMMON_WORDS]
     values = {
-        "vector": vector,
+        "vector": ai.embed([question])[0],
         "model": ai.embedding_model,
         "limit": CANDIDATES,
-        "words": " | ".join(words),
+        "words": words,
         "named": named_documents(conn, words, ai.embedding_model),
     }
-    select = """select c.id, c.text, c.page_no, p.printed_no, d.name as document, d.language
-                from chunks c join documents d on d.id = c.document_id
-                join pages p on p.document_id = c.document_id and p.page_no = c.page_no
+    pieces = """select c.id, c.document_id, c.page_no from chunks c join documents d on d.id = c.document_id
                 where d.status = 'ready' and d.embedding_model = %(model)s"""
     by_meaning = "order by c.embedding <=> %(vector)s::vector limit %(limit)s"
-    lists = [conn.execute(f"{select} and d.language = '{language}' {by_meaning}", values).fetchall() for language in ("en", "ms")]
+    lists = [conn.execute(f"{pieces} and d.language = '{language}' {by_meaning}", values).fetchall() for language in ("en", "ms")]
     if values["named"]:
-        lists.append(conn.execute(f"{select} and d.id = any(%(named)s) {by_meaning}", values).fetchall())
-    if words:
-        wanted = "to_tsquery('simple', %(words)s)"
-        lists.append(conn.execute(f"{select} and c.words @@ {wanted} order by ts_rank_cd(c.words, {wanted}, 1) desc, c.id limit %(limit)s", values).fetchall())
-    scores, found = Counter(), {}
+        lists.append(conn.execute(f"{pieces} and d.id = any(%(named)s) {by_meaning}", values).fetchall())
+    lists.append(conn.execute(BY_RARE_WORDS, values).fetchall())
+    scores, page_of = Counter(), {}
     for results in lists:
         for rank, row in enumerate(results, start=1):
-            found[row["id"]] = row
+            page_of[row["id"]] = (row["document_id"], row["page_no"])
             scores[row["id"]] += 1 / (RRF_K + rank)
-    return [found[chunk_id] for chunk_id, _ in scores.most_common(ai.passages)]
+    best_pages = list(dict.fromkeys(page_of[piece] for piece, _ in scores.most_common()))[: ai.pages]
+    return pages_that_fit(conn, best_pages, ai.room)
+
+
+def pages_that_fit(conn, places: list[tuple], room: int) -> list[dict]:
+    chosen, used = [], 0
+    for place in places:
+        page = conn.execute(PAGE, place).fetchone()
+        if page is None:
+            continue
+        used += len(page["text"])
+        if chosen and used > room:
+            break
+        chosen.append(page)
+    return chosen

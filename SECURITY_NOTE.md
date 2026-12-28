@@ -4,7 +4,7 @@ Written by Muhammad Hariz for the ATA AI Advisory Portal. "Now" is what the code
 
 **1. Data residency**
 
-*Now:* the PDFs' text, the search index, the accounts and the log stay in one PostgreSQL database on our own machine. Search runs there too. When a cloud model is used, only the question and up to 20 short passages leave the machine, never a whole file. With Ollama nothing leaves at all. My demo uses Google's free Gemini tier. Google may use that content to improve its products, so it is only fine here because the documents are public.
+*Now:* the PDFs' text, the search index, the accounts and the log stay in one PostgreSQL database on our own machine. Search runs there too. With Ollama, which is the main setup, the answers are written on our own machine as well, so nothing leaves it. A cloud model is optional. Then the question and up to 10 pages are sent out, never a whole file. On a free tier such as Gemini's the provider may use that content to improve its products, so it is only fine here because the documents are public.
 
 *Before go-live:* no free tier and no overseas model for anything that isn't public. I would run the model on the ministry's own servers or an approved government cloud, following Arahan Keselamatan and the public sector cloud circular PKPA 1/2021 (JDN p. 39). Classified documents should not go into this portal unless the ministry's security officer approves it. The model is a setting, so the move does not need new code.
 

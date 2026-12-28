@@ -90,3 +90,21 @@ def test_every_product_has_a_malay_use_case():
 def test_price_range_that_can_pass_the_budget_is_noted(budget, noted):
     tray_robot = next(product for product in load_catalogue() if product.id == "P03")
     assert bool(budget_note(tray_robot, need(budget_rm=budget), "en")) == noted
+
+
+@pytest.mark.parametrize(
+    "text, fit",
+    [("Wad hospital perlu dinyahkuman selepas pesakit keluar.", "strong"), ("Wad hospital perlu dinyahkuman. Robot mesti bercakap Bahasa Melayu.", "weak")],
+)
+def test_language_counts_only_when_the_visitor_mentions_one(client, public, ai, text, fit):
+    ai.replies["need"] = need(task="disinfect ward", needs_lift=False, languages=["BM"])
+    ai.replies["recommend"] = {"picks": [pick("P12"), pick("P10", "weak"), pick("P11", "weak")]}
+    picks = client.post("/recommend", headers=public, json={"need": text}).json()["picks"]
+    assert next(row["fit"] for row in picks if row["id"] == "P12") == fit
+
+
+def test_robots_never_climb_stairs(client, public, ai):
+    ai.replies["need"] = need()
+    ai.replies["recommend"] = {"picks": [pick("P01", reason="It can climb stairs."), pick("P02"), pick("P12", "weak")]}
+    picks = client.post("/recommend", headers=public, json={"need": HOSPITAL}).json()["picks"]
+    assert picks[0]["reason"] == "Made for: Medicine and specimen delivery in hospitals with locked drawers."

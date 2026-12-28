@@ -1,6 +1,6 @@
 from conftest import make_pdf
 
-from portal.answers import check_citations
+from portal.answers import check_citations, drop_guessed_names
 from portal.documents import printed_offset, split_page
 from portal.llm import ModelError
 
@@ -96,3 +96,38 @@ def test_quote_matches_a_pdf_that_lost_its_joined_letters():
     quote = "Artificial Narrow Intelligence is defined as a system for specific tasks"
     assert check_citations([{"passage": 1, "quote": quote}], [passage])[0]["page"] == 19
     assert check_citations([{"passage": 1, "quote": quote.replace("specific", "general")}], [passage]) == []
+
+
+def test_file_named_with_a_code_is_shown_with_its_title(client, admin):
+    pdf = make_pdf(["", "National Data Rules\nFor Public Agencies", "Data must stay in Malaysia."])
+    client.post("/documents", headers=admin, files={"file": ("1974dc043923c87497e040acd0a23d38.pdf", pdf, "application/pdf")})
+    client.post("/documents", headers=admin, files={"file": ("Data-Rules_2025.pdf", make_pdf(["Rules about storing data in 2025"]), "application/pdf")})
+    assert {row["name"] for row in client.get("/documents", headers=admin).json()} == {"National Data Rules For Public Agencies", "Data-Rules_2025"}
+
+
+def test_model_gets_whole_pages_and_never_more_than_fits(client, admin, public, ai):
+    long_page = "\n".join(f"Drones rule number {number} is about safe flying." for number in range(40))
+    upload = {"file": ("Drones.pdf", make_pdf([long_page, "Drones need a permit.", long_page]), "application/pdf")}
+    client.post("/documents", headers=admin, files=upload)
+    ai.replies["answer"] = {"found": False, "answer": "", "citations": []}
+    ai.room = 2000
+    client.post("/ask", headers=public, json={"question": "Which drones rule number is about flying?"})
+    content = ai.calls[-1][1]
+    assert content.count("<passage ") == 1
+    assert "number 0 " in content and "number 39 " in content
+
+
+def test_quote_matches_a_pdf_that_writes_ai_with_a_small_l():
+    passage = {"document": "A", "page_no": 84, "printed_no": 83, "text": "Contohnya: Pemimpin perlu memahami manfaat Al dahulu, termasuk 500 risiko Al"}
+    found = check_citations([{"passage": 1, "quote": "Contoh: Pemimpin perlu memahami manfaat AI dahulu"}], [passage])
+    assert (found[0]["page"], found[0]["quote"]) == (84, "Pemimpin perlu memahami manfaat AI dahulu")
+    for changed in ("Contoh: Pemimpin tidak perlu memahami manfaat AI dahulu", "manfaat AI dahulu, termasuk 900 risiko AI"):
+        assert check_citations([{"passage": 1, "quote": changed}], [passage]) == []
+
+
+def test_full_names_that_are_not_in_the_document_are_dropped():
+    passages = [{"text": "MOF dan KSM\nPENERAJU SASARAN"}, {"text": "National Institute \nof Public Administration (INTAN)"}]
+    guessed = "Diketuai oleh Kementerian Kewangan (MOF) dan KSM (Kumpulan Simpanan Pekerja)."
+    assert drop_guessed_names(guessed, passages) == "Diketuai oleh MOF dan KSM."
+    real = "The cluster is at the National Institute of Public Administration (INTAN)."
+    assert drop_guessed_names(real, passages) == real

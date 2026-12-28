@@ -5,43 +5,45 @@ A small portal for Agensi Teknologi Awam (ATA), a made-up Malaysian public agenc
 1. Answers questions about official PDF documents in Bahasa Melayu or English. Every answer shows the document, the page and the exact words it came from. If the documents don't have the answer, it says so.
 2. Takes a service need in plain words and recommends 3 products from a catalogue of 18, with reasons. If the need is too vague it asks one question first.
 
-There are two roles. An admin uploads and deletes documents and reads the query log. A public user asks questions and gets recommendations. An admin can do those too.
+There are two roles. An admin (an ATA officer) uploads and deletes documents and reads the query log. A public user asks questions and gets recommendations. An admin can do those too.
 
 **Demo video:** [docs/demo.mp4](docs/demo.mp4), about 3 minutes, with captions. It shows both features and both roles. The waiting times are shortened.
 
 ## Run it
 
-You need Docker, and Python 3 for one small script. Then pick one of the three AI options.
+This is the setup with Ollama. It needs no API key and nothing leaves your computer.
 
-1. Make the settings file. It fills in random passwords and never overwrites an existing `.env`.
+**What you need**
+
+| | |
+|---|---|
+| Programs | [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Ollama](https://ollama.com/download) and Python 3 (for one small script) |
+| Model for the answers | `qwen3.5:4b`, a 3.3 GB download |
+| Model for the search | `bge-m3`, a 1.2 GB download |
+| Minimum | @@MINIMUM@@ |
+| Better | @@BETTER@@ |
+| Disk | about 10 GB for the models and the Docker images |
+
+I built and tested it on Windows 11 with Ollama 0.40.25.
+
+**Steps**
+
+1. Get the code and the two models.
+
+   ```
+   git clone https://github.com/Hariz-is-Here/ata-advisory-portal.git
+   cd ata-advisory-portal
+   ollama pull qwen3.5:4b
+   ollama pull bge-m3
+   ```
+
+2. Make the settings file. It fills in random passwords and never overwrites an existing `.env`. Nothing in it has to be changed for Ollama.
 
    ```
    python make_env.py
    ```
 
-2. Choose the AI.
-
-   **Gemini for the answers, search on your computer.** This is what I used for the results below and the demo video. The free tier is enough. Install [Ollama](https://ollama.com), run `ollama pull bge-m3`, and set these in `.env`:
-
-   ```
-   OPENAI_API_KEY=your Gemini key
-   OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-   OPENAI_MODEL=gemini-3.5-flash-lite
-   LOCAL_SEARCH=yes
-   ```
-
-   The settings start with `OPENAI_` because Gemini accepts calls from the OpenAI client.
-
-   **OpenAI for everything.** Only put your key after `OPENAI_API_KEY=` in `.env`. No Ollama needed. I could not test this one, because my OpenAI account had no credit.
-
-   **Ollama for everything (no key, nothing leaves your computer).** Leave the key empty, install Ollama and get the two models:
-
-   ```
-   ollama pull qwen3.5:4b
-   ollama pull bge-m3
-   ```
-
-3. Start it.
+3. Start it. The first time takes a few minutes.
 
    ```
    docker compose up --build -d
@@ -49,11 +51,36 @@ You need Docker, and Python 3 for one small script. Then pick one of the three A
 
 4. Open http://127.0.0.1:8601. The admin and public sign-ins are in `.env`. Anyone can also make a public account on the sign-in page.
 
-5. Sign in as admin, open Documents and upload the PDFs. Wait until each one says `Ready`.
+5. Sign in as admin, open Documents and upload the four PDFs. Wait until each one says `Ready`. @@INDEX@@ The name you type is the one shown in the citations. These are the names I used, and the question sets in `evaluation/` need them:
+
+   | File | Name to type |
+   |---|---|
+   | `1974dc043923c87497e040acd0a23d38.pdf` | JDN Garis Panduan Pengadaptasian AI Sektor Awam (BM) |
+   | `NATIONAL-GUIDELINES-OF-AIGE-20241118.pdf` | AIGE National Guidelines on AI Governance and Ethics (EN) |
+   | `Malaysia-Digital-Economy-Blueprint_ENG.pdf` | MyDIGITAL Malaysia Digital Economy Blueprint (EN) |
+   | `Malaysia-Digital-Economy-Blueprint_BM.pdf` | MyDIGITAL Rangka Tindakan Ekonomi Digital Malaysia (BM) |
+
+The first question after a break is slower, because Ollama has to load the model again.
 
 To stop it, run `docker compose down`. Your data stays. Add `-v` to delete the data too.
 
-After changing `.env`, run `docker compose up -d` again. If the search model changed too, press "Index again" on each document, because every search model makes its own kind of numbers.
+**If something doesn't work**
+
+- *A document says "failed", or a question gives an error.* Sign in as admin and do it again. An admin sees the reason, for example that a model isn't downloaded yet or that Ollama isn't running. Then press "Index again" on the document.
+- *Linux: the portal can't reach Ollama.* Ollama only listens to the computer itself by default, and Docker on Linux counts as another one. Start Ollama with `OLLAMA_HOST=0.0.0.0 ollama serve`, and keep port 11434 closed in the firewall. I haven't tested this on Linux.
+
+**A cloud model instead of Ollama (optional)**
+
+This is faster and needs less memory, but the question and the passages that were found are sent to the provider. Put these in `.env` and run `docker compose up -d` again. The search still uses `bge-m3` in Ollama, so the documents don't need to be indexed again.
+
+```
+OPENAI_API_KEY=your Gemini key
+OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+OPENAI_MODEL=gemini-3.5-flash-lite
+LOCAL_SEARCH=yes
+```
+
+The settings start with `OPENAI_` because Gemini accepts calls from the OpenAI client. With an OpenAI key, only fill in `OPENAI_API_KEY`, then press "Index again" on each document. I could not test OpenAI, because my account had no credit.
 
 ## How it works
 
@@ -66,15 +93,15 @@ flowchart LR
     G --> R[Recommender in LangGraph]
     Q --> D[(PostgreSQL with pgvector)]
     R --> C[catalogue.csv]
-    G --> M[Gemini, OpenAI or Ollama]
+    G --> M[Ollama, or a cloud model]
     Q --> M
     R --> M
     A --> D
 ```
 
-**Documents.** A PDF is read page by page and cut into pieces that never cross a page, so a piece always has one page number. A question is searched by meaning in each language and by keyword, and the result lists are merged. Searching by meaning is what lets an English question find a page written in BM. The best 20 pieces go to a cloud model, or 8 to the small local one.
+**Documents.** A PDF is read page by page and cut into pieces that never cross a page, so a piece always has one page number. A question is searched by meaning in each language and by keyword, where a rare word counts more than a common one, and the result lists are merged. Searching by meaning is what lets an English question find a page written in BM. The search uses small pieces, but the model gets the whole page they came from, so a list is never cut in half. It gets the best 6 pages, or 10 with a cloud model.
 
-**Citations.** The model has to copy a quote for each source. Code then looks for that quote in the pieces that were found. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
+**Citations.** Each source shows the PDF page number, and the printed page number too when it's different. The model has to copy a quote for each source. Code then looks for that quote in the pieces that were found. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
 
 **Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. If the price range can go above the budget, code adds a note.
 
@@ -98,7 +125,7 @@ flowchart LR
 
 ## Tools
 
-Python 3.13, FastAPI, Streamlit, PostgreSQL 17 with pgvector, LangGraph, pypdfium2 and Docker Compose. Models: `gemini-3.5-flash-lite` for the answers and `bge-m3` for search. The other options are `gpt-6-luna` with `text-embedding-3-small`, or `qwen3.5:4b` with `bge-m3`. An AI coding assistant (Claude Code) helped write the code.
+Python 3.13, FastAPI, Streamlit, PostgreSQL 17 with pgvector, LangGraph, pypdfium2 and Docker Compose. Models: `qwen3.5:4b` for the answers and `bge-m3` for search, both in Ollama. The answers can also come from `gemini-3.5-flash-lite` or `gpt-6-luna`. An AI coding assistant (Claude Code) helped write the code.
 
 ## Tests
 

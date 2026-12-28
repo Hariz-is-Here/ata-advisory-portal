@@ -4,11 +4,11 @@ Q02,Berapakah pekerjaan baharu yang disasarkan oleh MyDIGITAL?,MyDIGITAL,11,500.
 Q03,How many strategic thrusts does the Malaysia Digital Economy Blueprint have?,MyDIGITAL,9 43 97,six|6
 Q04,Bilakah semua kementerian dan agensi perlu menyediakan pilihan pembayaran tanpa tunai?,MyDIGITAL,11 29 49 70 78 79 91,2022
 Q05,How many MSMEs are expected to adopt eCommerce by 2025?,MyDIGITAL,11 71 82 90,875.?000
-Q06,What are the seven AI principles in the National Guidelines on AI Governance and Ethics?,AIGE,6 8 35 36 37 38 48 60 77 83,fairness
+Q06,What are the seven AI principles in the National Guidelines on AI Governance and Ethics?,AIGE,6 8 35 36 37 38 48 60 77 83 119,(?s)(?=.*fairness)(?=.*privacy)(?=.*transparen)(?=.*accountab)(?=.*inclusiv)(?=.*reliab)(?=.*benefit)
 Q07,Is it mandatory to follow the national AIGE guidelines?,AIGE,14 30 111,voluntary
 Q08,Adakah Garis Panduan AIGE kebangsaan wajib dipatuhi?,AIGE,14 30 111,sukarela|tidak wajib
-Q09,Apakah tujuh prinsip etika AI untuk sektor awam?,JDN,2 9 44 90 152,ketelusan
-Q10,Which seven ethical principles does the public sector AI adoption guideline by JDN set out?,JDN,2 9 44 90 152,inclusiv
+Q09,Apakah tujuh prinsip etika AI untuk sektor awam?,JDN,2 9 44 90 152,(?s)(?=.*kesaksamaan)(?=.*privasi)(?=.*ketelusan)(?=.*akauntabiliti)(?=.*keterangkuman)(?=.*kebolehpercayaan)(?=.*kelestarian)
+Q10,Which seven ethical principles does the public sector AI adoption guideline by JDN set out?,JDN,2 9 44 90 152,(?s)(?=.*fairness)(?=.*privacy)(?=.*transparen)(?=.*accountab)(?=.*inclusiv)(?=.*reliab)(?=.*sustainab)
 Q11,Apakah yang dimaksudkan dengan Artificial Narrow Intelligence (ANI)?,JDN,18 19 20,tugas
 Q12,What does the AIGE document say generative AI does?,AIGE,8 11 17 50 106,generat
 Q13,Apakah peranan prinsip security by design dalam pelaksanaan sistem AI sektor awam?,JDN,60,keselamatan
@@ -17,3 +17,5 @@ Q15,Berapakah jumlah kakitangan Jabatan Digital Negara?,,,
 Q16,What share of GDP does MyDIGITAL target for the year 2045?,,,
 Q17,Apakah harga lesen ChatGPT untuk agensi kerajaan?,,,
 Q18,Which company won the contract to build the government cloud?,,,
+Q19,How many new jobs does MyDIGITAL aim to create by 2025?,MyDIGITAL,11,500.?000
+Q20,What are the seven AI principles in the AIGE guidelines?,AIGE,6 8 35 36 37 38 48 60 77 83 119,(?s)(?=.*fairness)(?=.*privacy)(?=.*transparen)(?=.*accountab)(?=.*inclusiv)(?=.*reliab)(?=.*benefit)

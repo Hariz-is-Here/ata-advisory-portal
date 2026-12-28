@@ -42,7 +42,8 @@ def make_pdf(pages: list[str]) -> bytes:
 class FakeAI:
     model = "fake"
     embedding_model = "fake-words"
-    passages = 8
+    pages = 5
+    room = 18000
 
     def __init__(self):
         self.replies = {}

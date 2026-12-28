@@ -35,7 +35,7 @@ def call(method: str, path: str, **options):
     session = st.session_state.get("session")
     headers = {"Authorization": f"Bearer {session['token']}"} if session else {}
     try:
-        reply = httpx.request(method, API + path, headers=headers, timeout=400, **options)
+        reply = httpx.request(method, API + path, headers=headers, timeout=900, **options)
     except httpx.HTTPError:
         st.error(t("no_api"))
         return None
@@ -80,6 +80,8 @@ def local_time(text: str) -> str:
 def show_message(result: dict) -> None:
     show = {"error": st.error, "refused": st.warning, "not_found": st.info}.get(result["outcome"], st.write)
     show(result["answer"])
+    if result.get("problem"):
+        st.caption(result["problem"])
 
 
 def ask_page():
