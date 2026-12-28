@@ -80,7 +80,7 @@ OPENAI_MODEL=gemini-3.5-flash-lite
 LOCAL_SEARCH=yes
 ```
 
-The settings start with `OPENAI_` because Gemini accepts calls from the OpenAI client. With an OpenAI key, only fill in `OPENAI_API_KEY`, then press "Index again" on each document. I could not test OpenAI, because my account had no credit.
+The settings start with `OPENAI_` because Gemini accepts calls from the OpenAI client. With an OpenAI key, only fill in `OPENAI_API_KEY`, then press "Index again" on each document. I could not test OpenAI, because my account had no credit. With Gemini, an earlier version got 47 of the 48 document questions I had then. I haven't repeated that with the final version.
 
 ## How it works
 
@@ -103,7 +103,7 @@ flowchart LR
 
 **Citations.** Each source shows the PDF page number, and the printed page number too when it's different. The model has to copy a quote for each source. Code then looks for that quote in the pages the model was given. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
 
-**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. A language only counts if the visitor mentions one. If the price range can go above the budget, code adds a note.
+**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason is replaced if it has a number that isn't in the catalogue or the need, or says something wrong about lifts. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. A language only counts if the visitor mentions one. The portal only asks a question back when the model couldn't work out what the job is. If the price range can go above the budget, code adds a note.
 
 **Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Unsafe and personal data requests are refused right away. A question that looks off topic is still searched first, and only refused if the documents have no answer, because the guardrail can't know what every document says. Refusals are polite and in the language of the request. If the text is too short to tell the language, the language chosen on the screen is used. Text inside documents is treated as content, not as instructions.
 
@@ -156,17 +156,17 @@ Measured on 28 and 29 December 2026 with Ollama, `qwen3.5:4b` and `bge-m3`, on t
 | Set 2, written later | 18 of 18 |
 | Set 3, written last | 13 of 14 |
 | Refusals and allowed requests | 20 of 20 |
-| Service needs | @@NEEDS@@ |
+| Service needs | 22 of 22 |
 
 A document question only counts as right if the fact, the document, the page and the language are all right. 14 of the 52 questions have no answer in the documents, and the portal didn't make one up for any of them. A service need counts if the right product comes first and isn't marked as a weak match, or if a vague need gets a question back.
 
 The three misses:
 
 - Q13, about security by design: it found the right page but described the next point on that page.
-- L07, which computer beat Garry Kasparov: the guardrail thought it was off topic, but the JDN document does mention it.
+- L07, which computer beat Garry Kasparov: the JDN document does mention it, but the model didn't find it there, so the portal refused the question as off topic.
 - Q03, how many thrusts the blueprint has: the answer was right, but it also cited page 41, which I hadn't listed as a correct page. That page does say "6 THRUSTS", so I added it to the question file afterwards and left the score as it was.
 
-Please read the scores with some care. My first full run with Ollama got 84 of 90. I looked at every miss, fixed what I could in the search, the prompts and the checks, and ran everything again. So none of the sets is completely new to the portal, and your own questions will probably score a bit lower.
+Please read the scores with some care. My first full run with Ollama got 84 of 90. I looked at every miss, fixed what I could in the search, the prompts and the checks, and ran everything again. The service needs still had one miss after that (21 of 22), so I fixed that too and ran those once more. So none of the sets is completely new to the portal, and your own questions will probably score a bit lower.
 
 On this laptop a document question usually takes about 25 seconds, and up to a minute. A recommendation takes about 35 seconds.
 
