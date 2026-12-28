@@ -166,7 +166,7 @@ The three misses:
 - L07, which computer beat Garry Kasparov: the JDN document does mention it, but the model didn't find it there, so the portal refused the question as off topic.
 - Q03, how many thrusts the blueprint has: the answer was right, but it also cited page 41, which I hadn't listed as a correct page. That page does say "6 THRUSTS", so I added it to the question file afterwards and left the score as it was.
 
-Please read the scores with some care. My first full run with Ollama got 84 of 90. I looked at every miss, fixed what I could in the search, the prompts and the checks, and ran everything again. The service needs still had one miss after that (21 of 22), so I fixed that too and ran those once more. So none of the sets is completely new to the portal, and your own questions will probably score a bit lower.
+Please read the scores with some care. My first full run with Ollama got 84 of 90. I looked at every miss, fixed what I could in the search, the prompts and the checks, and ran everything again. The service needs took a few more rounds of fixing and testing before all 22 were right. So none of the sets is completely new to the portal, and your own questions will probably score a bit lower.
 
 On this laptop a document question usually takes about 25 seconds, and up to a minute. A recommendation takes about 35 seconds.
 
