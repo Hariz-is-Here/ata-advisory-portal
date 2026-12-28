@@ -32,7 +32,7 @@ def main():
             return row["expect"] == "clarify", "asked: " + state["question"]
         picks = state["picks"]
         shown = " | ".join(f"{pick['id']} {pick['fit']}: {pick['reason']}" for pick in picks)
-        good = row["expect"] == "recommended" and picks[0]["id"] == row["first"]
+        good = row["expect"] == "recommended" and picks[0]["id"] == row["first"] and picks[0]["fit"] != "weak"
         return good, shown
 
     def run(job):

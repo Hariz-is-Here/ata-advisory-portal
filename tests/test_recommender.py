@@ -73,6 +73,12 @@ def test_only_one_clarifying_question(client, public, ai):
     assert second["outcome"] == "recommended"
 
 
+def test_no_question_when_the_job_is_known(client, public, ai):
+    ai.replies["need"] = need(clear=False, question="Which computer?", task="teach coding")
+    ai.replies["recommend"] = {"picks": [pick("P18"), pick("P14"), pick("P11")]}
+    assert client.post("/recommend", headers=public, json={"need": "Our school wants to teach coding"}).json()["outcome"] == "recommended"
+
+
 def test_catalogue_reasons_follow_the_language(client, public, ai):
     ai.replies["need"] = need()
     ai.replies["recommend"] = {"picks": [pick("P01", reason="Sesuai untuk hospital."), pick("P02", "partial", "Boleh guna lif."), pick("P03")]}

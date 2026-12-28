@@ -98,6 +98,7 @@ NEED_SCHEMA = object_schema(
     clear={"type": "boolean"},
     question={"type": "string"},
     setting={"type": "string", "enum": ["indoor", "outdoor", "unknown"]},
+    route={"type": "string"},
     needs_lift={"type": "boolean"},
     load_kg=NUMBER,
     budget_rm=NUMBER,
@@ -219,7 +220,8 @@ def build_graph(ai: AI, products: list[Product]):
         return {"need": need if LANGUAGE_WORDS.search(state["text"]) else {**need, "languages": []}}
 
     def next_step(state: State) -> str:
-        return "clarify" if state["may_ask"] and not state["need"]["clear"] else "recommend"
+        clear = state["need"]["clear"] or bool(state["need"]["task"].strip())
+        return "clarify" if state["may_ask"] and not clear else "recommend"
 
     def clarify(state: State) -> State:
         return {"question": state["need"]["question"].strip() or message("clarify", state["language"])}

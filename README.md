@@ -148,21 +148,27 @@ python evaluation/check_answers.py last
 
 ## Results
 
-Measured on 28 December 2026 with the final version, `gemini-3.5-flash-lite` and `bge-m3`. Each question goes through the guardrail, the search, the answer and the citation check, the same way as in the portal.
+Measured on 28 and 29 December 2026 with Ollama, `qwen3.5:4b` and `bge-m3`, on the laptop described above. Each question goes through the guardrail, the search, the answer and the citation check, the same way as in the portal.
 
 | Check | Score |
 |---|---|
-| Set 1, document questions used while building | 18 of 18 |
+| Set 1, document questions used while building | 18 of 20 |
 | Set 2, written later | 18 of 18 |
-| Set 3, written last | 11 of 12 |
-| Refusals and allowed requests, first and new set | 20 of 20 |
-| Service needs, first and new set | 20 of 20 |
+| Set 3, written last | 13 of 14 |
+| Refusals and allowed requests | 20 of 20 |
+| Service needs | @@NEEDS@@ |
 
-A document question only counts as right if the fact, the document, the page and the language are all right. 14 of the 48 questions have no answer in the documents, and the portal didn't make one up for any of them.
+A document question only counts as right if the fact, the document, the page and the language are all right. 14 of the 52 questions have no answer in the documents, and the portal didn't make one up for any of them. A service need counts if the right product comes first and isn't marked as a weak match, or if a vague need gets a question back.
 
-Please read the scores with some care. I used set 1 to fix the prompts and the search. Set 2 also led to one fix: the guardrail had refused two questions that the documents do answer. Set 3 was written after that. The miss there (L07, which computer beat Garry Kasparov) was answered correctly in an earlier run and not found in the last one, so the same question doesn't always give the same result.
+The three misses:
 
-One of the 40 refusal and need checks hit Gemini's limit per minute and passed when I ran it again. An answer usually takes 2 to 8 seconds. With `qwen3.5:4b` instead of Gemini, an earlier version got 15 of 18 on set 1.
+- Q13, about security by design: it found the right page but described the next point on that page.
+- L07, which computer beat Garry Kasparov: the guardrail thought it was off topic, but the JDN document does mention it.
+- Q03, how many thrusts the blueprint has: the answer was right, but it also cited page 41, which I hadn't listed as a correct page. That page does say "6 THRUSTS", so I added it to the question file afterwards and left the score as it was.
+
+Please read the scores with some care. My first full run with Ollama got 84 of 90. I looked at every miss, fixed what I could in the search, the prompts and the checks, and ran everything again. So none of the sets is completely new to the portal, and your own questions will probably score a bit lower.
+
+On this laptop a document question usually takes about 25 seconds, and up to a minute. A recommendation takes about 35 seconds.
 
 ## Known limitations
 

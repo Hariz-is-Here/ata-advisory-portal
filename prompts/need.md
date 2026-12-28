@@ -7,7 +7,8 @@ Fill in:
 - clear: true whenever task is not empty. That means you can tell what job has to be done or what problem has to be solved, for example delivering medicine, greeting visitors, cleaning a hall or managing queues. Missing details such as budget, size, exact place or type of machine do not make it unclear. Never ask which product or machine they want, because choosing it is the portal's job. False only when both the job and the problem are unknown, for example "we need a robot", "help us improve our service" or "we want something with AI".
 - question: when clear is false, one short and friendly question that would tell you the job and the place. Ask one question only. When clear is true, an empty string.
 - setting: indoor, outdoor or unknown. Rooms, wards, lobbies, offices, counters and halls are indoor. Perimeters, land, fields and substations are outdoor.
-- needs_lift: true if one machine has to move between floors or levels of a building.
+- route: where the machine moves while it does the job, in a few English words, such as "around the canteen on the ground floor" or "from the pharmacy to wards on other floors". "Di tingkat bawah" means on the ground floor.
+- needs_lift: true if that route goes from one floor to another. False if it stays on one floor.
 - load_kg: the heaviest load in kg, only if the text gives a weight. Otherwise null.
 - budget_rm: the most they can pay in RM, only if stated. "50k" is 50000. Otherwise null.
 - deadline_weeks: how many weeks until they need it, only if stated. One month is 4 weeks. Otherwise null.
