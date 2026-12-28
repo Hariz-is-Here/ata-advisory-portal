@@ -7,6 +7,8 @@ A small portal for Agensi Teknologi Awam (ATA), a made-up Malaysian public agenc
 
 There are two roles. An admin uploads and deletes documents and reads the query log. A public user asks questions and gets recommendations. An admin can do those too.
 
+**Demo video:** [docs/demo.mp4](docs/demo.mp4), about 3 minutes, with captions. It shows both features and both roles. The waiting times are shortened.
+
 ## Run it
 
 You need Docker, and Python 3 for one small script. Then pick one of the three AI options.
@@ -76,7 +78,7 @@ flowchart LR
 
 **Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. If the price range can go above the budget, code adds a note.
 
-**Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Off topic, unsafe and personal data requests get a polite refusal in the language of the request. If the text is too short to tell the language, the language chosen on the screen is used. Text inside documents is treated as content, not as instructions.
+**Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Unsafe and personal data requests are refused right away. A question that looks off topic is still searched first, and only refused if the documents have no answer, because the guardrail can't know what every document says. Refusals are polite and in the language of the request. If the text is too short to tell the language, the language chosen on the screen is used. Text inside documents is treated as content, not as instructions.
 
 **Roles.** They are checked in the API on every request. The screens only hide what a user can't use.
 
@@ -108,40 +110,42 @@ docker compose up -d db
 python -m pytest
 ```
 
-These ask the real model and print every answer, right or wrong. The last two need the documents to be uploaded first, with names that start with `JDN`, `AIGE` and `MyDIGITAL`:
+These ask the real model and print every answer, right or wrong. The last three need the documents to be uploaded first, with names that start with `JDN`, `AIGE` and `MyDIGITAL`:
 
 ```
 python evaluation/check_model.py
 python evaluation/check_answers.py
-python evaluation/check_answers.py fresh
+python evaluation/check_answers.py new
+python evaluation/check_answers.py last
 ```
 
 ## Results
 
-Measured on 28 December 2026 with `gemini-3.5-flash-lite` and `bge-m3`. I used the first sets while fixing the prompts and the search, so they flatter the portal. The "new" sets were written after those fixes.
+Measured on 28 December 2026 with the final version, `gemini-3.5-flash-lite` and `bge-m3`. Each question goes through the guardrail, the search, the answer and the citation check, the same way as in the portal.
 
 | Check | Score |
 |---|---|
-| Document questions used while building | 18 of 18 |
-| New document questions | 17 of 18 |
-| Refusals and allowed requests | 10 of 10 |
-| Service needs used while building | 10 of 10 |
-| New service needs | 10 of 10 |
+| Set 1, document questions used while building | 18 of 18 |
+| Set 2, written later | 18 of 18 |
+| Set 3, written last | 11 of 12 |
+| Refusals and allowed requests, first and new set | 20 of 20 |
+| Service needs, first and new set | 20 of 20 |
 
-A document question only counts as right if the fact, the document, the page and the language are all right. Each set has 5 questions that the documents don't answer, and the portal said so for all of them. The one miss (F10) looks right when I read it. It said "pendirian nasional" where my answer key expected "negara", and I left the key as it was.
+A document question only counts as right if the fact, the document, the page and the language are all right. 14 of the 48 questions have no answer in the documents, and the portal didn't make one up for any of them.
 
-Most answers took 1 to 5 seconds in these checks. In the portal the guardrail check comes first and adds a few seconds.
+Please read the scores with some care. I used set 1 to fix the prompts and the search. Set 2 also led to one fix: the guardrail had refused two questions that the documents do answer. Set 3 was written after that. The miss there (L07, which computer beat Garry Kasparov) was answered correctly in an earlier run and not found in the last one, so the same question doesn't always give the same result.
 
-With `qwen3.5:4b` instead of Gemini an earlier version got 15 of 18 on the first set.
+One of the 40 refusal and need checks hit Gemini's limit per minute and passed when I ran it again. An answer usually takes 2 to 8 seconds. With `qwen3.5:4b` instead of Gemini, an earlier version got 15 of 18 on set 1.
 
 ## Known limitations
 
 - Scanned pages can't be read. The Documents page says how many pages of a file have no text.
 - The citation check proves the quote is on the page. It can't prove that the model understood it correctly, so read the quote.
+- The same question can get a slightly different answer on another day. If the English and BM editions say the same thing, the source is sometimes the edition in the other language.
 - Each question stands alone. The portal doesn't remember the one before.
 - Hiding personal data works for IC numbers, phone numbers and emails, not for names or addresses.
 - A refresh of the browser signs you out.
-- The free Gemini tier has limits per minute and per day, and Google may use what you send to improve its products. Use it only with public documents.
+- The free Gemini tier allowed 15 calls a minute when I tested it, which is about 7 questions a minute for the whole portal. After that people see a "try again" message. Also, Google may use what you send to improve its products. Use it only with public documents.
 - The brief says the PDFs and catalogue.csv were attached to the email, but my email only had the brief. I downloaded the PDFs from the links in the brief and typed the catalogue from its table. If your copies are different, the page numbers may differ too.
 - The local model is slow on a small graphics card and makes more mistakes than the cloud model. Ollama itself crashed a few times on a 4 GB card during testing, both when answering and when indexing. The portal tries again. If that fails too, a question gets a "try again" message and a document gets an "Index again" button.
 
