@@ -15,7 +15,7 @@ OUTCOMES = {"answered_count": ("answered", "recommended"), "not_found_count": ("
 MALAYSIA = timezone(timedelta(hours=8))
 EXAMPLES = {
     "ask": {
-        "en": ["What are the seven AI principles in the AIGE guidelines?", "How many new jobs does MyDIGITAL aim to create by 2025?"],
+        "en": ["What are the seven AI principles in the AIGE guidelines?", "What share of GDP should the digital economy contribute under MyDIGITAL?"],
         "ms": ["Apakah tujuh prinsip etika AI untuk sektor awam?", "Bilakah semua agensi perlu menyediakan pembayaran tanpa tunai?"],
     },
     "need": {

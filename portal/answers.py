@@ -65,7 +65,7 @@ def drop_guessed_names(text: str, passages: list[dict]) -> str:
 
 
 def answer(conn, ai: AI, question: str, language: str) -> dict | None:
-    passages = documents.search(conn, ai, question)
+    passages = sorted(documents.search(conn, ai, question), key=lambda passage: passage["language"] != language)
     if not passages:
         return None
     listed = "\n\n".join(

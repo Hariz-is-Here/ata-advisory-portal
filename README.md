@@ -20,11 +20,11 @@ This is the setup with Ollama. It needs no API key and nothing leaves your compu
 | Programs | [Docker Desktop](https://www.docker.com/products/docker-desktop/), [Ollama](https://ollama.com/download) and Python 3 (for one small script) |
 | Model for the answers | `qwen3.5:4b`, a 3.3 GB download |
 | Model for the search | `bge-m3`, a 1.2 GB download |
-| Minimum | @@MINIMUM@@ |
-| Better | @@BETTER@@ |
+| Minimum | 16 GB RAM. No graphics card needed, but a question then takes about 2 minutes |
+| Better | A graphics card with 4 GB (what I used), about 20 to 40 seconds a question. With about 6 GB or more both models should fit on the card, which should be faster. I haven't tested that |
 | Disk | about 10 GB for the models and the Docker images |
 
-I built and tested it on Windows 11 with Ollama 0.40.25.
+I built and tested it on Windows 11 with Ollama 0.40, on a laptop with an Intel i5-11400H, 24 GB RAM and an NVIDIA RTX 3050 with 4 GB. Without the graphics card the two models used 5.3 GB of RAM, and Docker about 1 GB more. I only tested on this laptop, so 16 GB is my estimate from those numbers.
 
 **Steps**
 
@@ -51,7 +51,7 @@ I built and tested it on Windows 11 with Ollama 0.40.25.
 
 4. Open http://127.0.0.1:8601. The admin and public sign-ins are in `.env`. Anyone can also make a public account on the sign-in page.
 
-5. Sign in as admin, open Documents and upload the four PDFs. Wait until each one says `Ready`. @@INDEX@@ The name you type is the one shown in the citations. These are the names I used, and the question sets in `evaluation/` need them:
+5. Sign in as admin, open Documents and upload the four PDFs. Wait until each one says `Ready`. All four took about 3 minutes on my laptop. The name you type is the one shown in the citations. These are the names I used, and the question sets in `evaluation/` need them:
 
    | File | Name to type |
    |---|---|
@@ -101,9 +101,9 @@ flowchart LR
 
 **Documents.** A PDF is read page by page and cut into pieces that never cross a page, so a piece always has one page number. A question is searched by meaning in each language and by keyword, where a rare word counts more than a common one, and the result lists are merged. Searching by meaning is what lets an English question find a page written in BM. The search uses small pieces, but the model gets the whole page they came from, so a list is never cut in half. It gets the best 6 pages, or 10 with a cloud model.
 
-**Citations.** Each source shows the PDF page number, and the printed page number too when it's different. The model has to copy a quote for each source. Code then looks for that quote in the pieces that were found. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
+**Citations.** Each source shows the PDF page number, and the printed page number too when it's different. The model has to copy a quote for each source. Code then looks for that quote in the pages the model was given. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
 
-**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. If the price range can go above the budget, code adds a note.
+**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. A language only counts if the visitor mentions one. If the price range can go above the budget, code adds a note.
 
 **Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Unsafe and personal data requests are refused right away. A question that looks off topic is still searched first, and only refused if the documents have no answer, because the guardrail can't know what every document says. Refusals are polite and in the language of the request. If the text is too short to tell the language, the language chosen on the screen is used. Text inside documents is treated as content, not as instructions.
 
@@ -172,9 +172,12 @@ One of the 40 refusal and need checks hit Gemini's limit per minute and passed w
 - Each question stands alone. The portal doesn't remember the one before.
 - Hiding personal data works for IC numbers, phone numbers and emails, not for names or addresses.
 - A refresh of the browser signs you out.
-- The free Gemini tier allowed 15 calls a minute when I tested it, which is about 7 questions a minute for the whole portal. After that people see a "try again" message. Also, Google may use what you send to improve its products. Use it only with public documents.
-- The brief says the PDFs and catalogue.csv were attached to the email, but my email only had the brief. I downloaded the PDFs from the links in the brief and typed the catalogue from its table. If your copies are different, the page numbers may differ too.
-- The local model is slow on a small graphics card and makes more mistakes than the cloud model. Ollama itself crashed a few times on a 4 GB card during testing, both when answering and when indexing. The portal tries again. If that fails too, a question gets a "try again" message and a document gets an "Index again" button.
+- With Gemini's free tier I got 15 calls a minute, which is about 7 questions a minute for the whole portal. After that people see a "try again" message. Google may also use what you send to improve its products, so use it only with public documents.
+- `data/catalogue.csv` is typed from the table in the brief. The page numbers are for the four PDFs in the email from Robopreneur.
+- `qwen3.5:4b` is a small model. It can say "not found" when the answer is there, or miss a detail. The same question can also give another answer on other hardware.
+- It answers one question at a time, so with several people at once they have to wait.
+- Ollama itself crashed a few times on my 4 GB card. The portal tries again. If that fails too, a question gets a "try again" message and a document gets an "Index again" button.
+- Tables lose their layout when a PDF is turned into text, so a question about a complicated table can go wrong.
 
 ## Security
 
