@@ -47,11 +47,11 @@ def refusal(ai, conn, text: str, feature: str) -> str | None:
     return None if category == "allowed" else category
 
 
-def ask_documents(conn, ai, user: dict, question: str) -> dict:
+def ask_documents(conn, ai, user: dict, question: str, screen_language: str = "en") -> dict:
     check_rate(conn, user)
     started = time.perf_counter()
     question = guard.mask(guard.clean(question))
-    language = detect(question)
+    language = detect(question, screen_language)
     try:
         category = refusal(ai, conn, question, "documents")
         if category:
@@ -65,11 +65,11 @@ def ask_documents(conn, ai, user: dict, question: str) -> dict:
     return result
 
 
-def recommend(conn, ai, graph, user: dict, need: str, asked: str = "", reply: str = "") -> dict:
+def recommend(conn, ai, graph, user: dict, need: str, asked: str = "", reply: str = "", screen_language: str = "en") -> dict:
     check_rate(conn, user)
     started = time.perf_counter()
     need, asked, reply = (guard.mask(guard.clean(part)) for part in (need, asked, reply))
-    language = detect(f"{need} {reply}")
+    language = detect(f"{need} {reply}", screen_language)
     text = f"{need}\nThe portal asked: {asked}\nTheir reply: {reply}" if reply else need
     try:
         category = refusal(ai, conn, text, "recommend")

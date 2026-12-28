@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -67,12 +67,14 @@ class Login(BaseModel):
 
 class Question(BaseModel):
     question: str = Field(min_length=2, max_length=guard.MAX_LENGTH)
+    screen_language: Literal["en", "ms"] = "en"
 
 
 class Need(BaseModel):
     need: str = Field(min_length=2, max_length=guard.MAX_LENGTH)
     asked: str = Field(default="", max_length=guard.MAX_LENGTH)
     reply: str = Field(default="", max_length=guard.MAX_LENGTH)
+    screen_language: Literal["en", "ms"] = "en"
 
 
 @router.get("/health")
@@ -107,7 +109,7 @@ def logout(user: User, token: Token, conn: Conn):
 @router.post("/ask")
 def ask(body: Question, request: Request, user: User, conn: Conn):
     try:
-        return service.ask_documents(conn, request.app.state.ai, user, body.question)
+        return service.ask_documents(conn, request.app.state.ai, user, body.question, body.screen_language)
     except service.TooManyRequests as error:
         raise HTTPException(429, str(error)) from error
 
@@ -115,7 +117,7 @@ def ask(body: Question, request: Request, user: User, conn: Conn):
 @router.post("/recommend")
 def recommend(body: Need, request: Request, user: User, conn: Conn):
     try:
-        return service.recommend(conn, request.app.state.ai, request.app.state.graph, user, body.need, body.asked, body.reply)
+        return service.recommend(conn, request.app.state.ai, request.app.state.graph, user, body.need, body.asked, body.reply, body.screen_language)
     except service.TooManyRequests as error:
         raise HTTPException(429, str(error)) from error
 

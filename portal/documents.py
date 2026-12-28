@@ -13,7 +13,6 @@ CHUNK_SIZE = 900
 OVERLAP = 150
 MIN_PAGE_TEXT = 20
 CANDIDATES = 15
-KEEP = 8
 RRF_K = 60
 
 
@@ -162,4 +161,4 @@ def search(conn, ai: AI, question: str) -> list[dict]:
         for rank, row in enumerate(results, start=1):
             found[row["id"]] = row
             scores[row["id"]] += 1 / (RRF_K + rank)
-    return [found[chunk_id] for chunk_id, _ in scores.most_common(KEEP)]
+    return [found[chunk_id] for chunk_id, _ in scores.most_common(ai.passages)]

@@ -9,7 +9,7 @@ There are two roles. An admin uploads and deletes documents and reads the query 
 
 ## Run it
 
-You need Docker, and Python 3 for one small script. Then pick one of the two AI options.
+You need Docker, and Python 3 for one small script. Then pick one of the three AI options.
 
 1. Make the settings file. It fills in random passwords and never overwrites an existing `.env`.
 
@@ -19,9 +19,20 @@ You need Docker, and Python 3 for one small script. Then pick one of the two AI 
 
 2. Choose the AI.
 
-   **OpenAI:** put your key after `OPENAI_API_KEY=` in `.env`.
+   **Gemini for the answers, search on your computer.** This is what I used for the results below and the demo video. The free tier is enough. Install [Ollama](https://ollama.com), run `ollama pull bge-m3`, and set these in `.env`:
 
-   **Ollama (free, runs on your computer):** leave the key empty, install Ollama and get the two models:
+   ```
+   OPENAI_API_KEY=your Gemini key
+   OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+   OPENAI_MODEL=gemini-3.5-flash-lite
+   LOCAL_SEARCH=yes
+   ```
+
+   The settings start with `OPENAI_` because Gemini accepts calls from the OpenAI client.
+
+   **OpenAI for everything.** Only put your key after `OPENAI_API_KEY=` in `.env`. No Ollama needed. I could not test this one, because my OpenAI account had no credit.
+
+   **Ollama for everything (no key, nothing leaves your computer).** Leave the key empty, install Ollama and get the two models:
 
    ```
    ollama pull qwen3.5:4b
@@ -36,11 +47,11 @@ You need Docker, and Python 3 for one small script. Then pick one of the two AI 
 
 4. Open http://127.0.0.1:8601. The admin and public sign-ins are in `.env`. Anyone can also make a public account on the sign-in page.
 
-5. Sign in as admin, open Documents and upload the PDFs. Wait until each one says `ready`.
+5. Sign in as admin, open Documents and upload the PDFs. Wait until each one says `Ready`.
 
 To stop it, run `docker compose down`. Your data stays. Add `-v` to delete the data too.
 
-If you change from OpenAI to Ollama or back, run `docker compose up -d` again and press "Index again" on each document, because the two make different kinds of search numbers.
+After changing `.env`, run `docker compose up -d` again. If the search model changed too, press "Index again" on each document, because every search model makes its own kind of numbers.
 
 ## How it works
 
@@ -53,19 +64,19 @@ flowchart LR
     G --> R[Recommender in LangGraph]
     Q --> D[(PostgreSQL with pgvector)]
     R --> C[catalogue.csv]
-    G --> M[OpenAI or Ollama]
+    G --> M[Gemini, OpenAI or Ollama]
     Q --> M
     R --> M
     A --> D
 ```
 
-**Documents.** A PDF is read page by page and cut into pieces that never cross a page, so a piece always has one page number. A question is searched by meaning and by keyword, and the two result lists are merged. Searching by meaning is what lets an English question find a page written in BM.
+**Documents.** A PDF is read page by page and cut into pieces that never cross a page, so a piece always has one page number. A question is searched by meaning in each language and by keyword, and the result lists are merged. Searching by meaning is what lets an English question find a page written in BM. The best 20 pieces go to a cloud model, or 8 to the small local one.
 
 **Citations.** The model has to copy a quote for each source. Code then looks for that quote in the pieces that were found. The page number comes from where the quote really is, not from what the model says. A quote that isn't there is thrown away. If no quote is left after a second try, the portal says it could not find the answer.
 
-**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits.
+**Recommendations.** The model turns the need into facts such as task, indoor or outdoor, lift, load, budget and deadline. Code compares those facts with the catalogue. The model then ranks the products and writes the reasons. Code has the last word: a product with a problem is always marked as a weak match, unknown products are dropped, and a reason with a number that isn't in the catalogue or the need is replaced. For a product with a problem, the reason comes from the catalogue and the problem from code, so the model can't claim that it fits. If the price range can go above the budget, code adds a note.
 
-**Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Off topic, unsafe and personal data requests get a polite refusal in the language of the request. Text inside documents is treated as content, not as instructions.
+**Guardrails.** IC numbers, phone numbers and emails are hidden before the text reaches the model or the log. Off topic, unsafe and personal data requests get a polite refusal in the language of the request. If the text is too short to tell the language, the language chosen on the screen is used. Text inside documents is treated as content, not as instructions.
 
 **Roles.** They are checked in the API on every request. The screens only hide what a user can't use.
 
@@ -80,10 +91,12 @@ flowchart LR
 | `portal/auth.py` | Passwords, sign-in and sessions |
 | `prompts/` | What the model is told |
 | `ui/` | Streamlit screens |
+| `data/` | The catalogue, and its use cases in BM |
+| `evaluation/` | Questions with known answers for checking the real model |
 
 ## Tools
 
-Python 3.13, FastAPI, Streamlit, PostgreSQL 17 with pgvector, LangGraph, pypdfium2 and Docker Compose. Models: `gpt-6-luna` with `text-embedding-3-small`, or `qwen3.5:4b` with `bge-m3`. An AI coding assistant (Claude Code) helped write the code.
+Python 3.13, FastAPI, Streamlit, PostgreSQL 17 with pgvector, LangGraph, pypdfium2 and Docker Compose. Models: `gemini-3.5-flash-lite` for the answers and `bge-m3` for search. The other options are `gpt-6-luna` with `text-embedding-3-small`, or `qwen3.5:4b` with `bge-m3`. An AI coding assistant (Claude Code) helped write the code.
 
 ## Tests
 
@@ -95,12 +108,31 @@ docker compose up -d db
 python -m pytest
 ```
 
-These ask the real model and print every answer, right or wrong. The second one needs the documents to be uploaded first:
+These ask the real model and print every answer, right or wrong. The last two need the documents to be uploaded first, with names that start with `JDN`, `AIGE` and `MyDIGITAL`:
 
 ```
 python evaluation/check_model.py
 python evaluation/check_answers.py
+python evaluation/check_answers.py fresh
 ```
+
+## Results
+
+Measured on 28 December 2026 with `gemini-3.5-flash-lite` and `bge-m3`. I used the first sets while fixing the prompts and the search, so they flatter the portal. The "new" sets were written after those fixes.
+
+| Check | Score |
+|---|---|
+| Document questions used while building | 18 of 18 |
+| New document questions | 17 of 18 |
+| Refusals and allowed requests | 10 of 10 |
+| Service needs used while building | 10 of 10 |
+| New service needs | 10 of 10 |
+
+A document question only counts as right if the fact, the document, the page and the language are all right. Each set has 5 questions that the documents don't answer, and the portal said so for all of them. The one miss (F10) looks right when I read it. It said "pendirian nasional" where my answer key expected "negara", and I left the key as it was.
+
+Most answers took 1 to 5 seconds in these checks. In the portal the guardrail check comes first and adds a few seconds.
+
+With `qwen3.5:4b` instead of Gemini an earlier version got 15 of 18 on the first set.
 
 ## Known limitations
 
@@ -109,4 +141,10 @@ python evaluation/check_answers.py
 - Each question stands alone. The portal doesn't remember the one before.
 - Hiding personal data works for IC numbers, phone numbers and emails, not for names or addresses.
 - A refresh of the browser signs you out.
+- The free Gemini tier has limits per minute and per day, and Google may use what you send to improve its products. Use it only with public documents.
+- The brief says the PDFs and catalogue.csv were attached to the email, but my email only had the brief. I downloaded the PDFs from the links in the brief and typed the catalogue from its table. If your copies are different, the page numbers may differ too.
 - The local model is slow on a small graphics card and makes more mistakes than the cloud model. Ollama itself crashed a few times on a 4 GB card during testing. The portal tries again, and shows a "try again" message if that fails too.
+
+## Security
+
+See [SECURITY_NOTE.md](SECURITY_NOTE.md) for the one-page note, or the same text as a [PDF](SECURITY_NOTE.pdf).

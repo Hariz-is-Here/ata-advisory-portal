@@ -41,21 +41,25 @@ def main():
     config = settings.load()
     ai = AI(config)
     pool = open_pool(config.database_url)
+    mode = sys.argv[1] if sys.argv[1:] else "answers"
     wanted = set(sys.argv[2:])
-    with open(HERE / "questions.csv", encoding="utf-8", newline="") as file:
+    with open(HERE / ("fresh_questions.csv" if mode == "fresh" else "questions.csv"), encoding="utf-8", newline="") as file:
         rows = [row for row in csv.DictReader(file) if not wanted or row["id"] in wanted]
-    only_search = sys.argv[1:2] == ["search"]
-    if only_search:
+    if mode == "search":
         rows = [row for row in rows if row["document"]]
-    check = check_search if only_search else check_answer
+    check = check_search if mode == "search" else check_answer
 
     def run(row):
-        started = time.perf_counter()
-        try:
-            with pool.connection() as conn:
-                good, got = check(conn, ai, row)
-        except ModelError as error:
-            good, got = False, str(error)
+        for wait in (30, 30, 0):
+            started = time.perf_counter()
+            try:
+                with pool.connection() as conn:
+                    good, got = check(conn, ai, row)
+            except ModelError as error:
+                good, got = False, str(error)
+            if not got.startswith("RateLimitError"):
+                break
+            time.sleep(wait)
         return row, good, got, time.perf_counter() - started
 
     print(f"Model: {ai.model}, search: {ai.embedding_model}")

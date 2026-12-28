@@ -22,7 +22,10 @@ class AI:
         self.settings = settings
         self.model = settings.model
         self.embedding_model = settings.embedding_model
-        self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=180, max_retries=3)
+        local = settings.provider == "ollama"
+        self.passages = 8 if local else 20
+        self.client = OpenAI(base_url=settings.base_url, api_key=settings.api_key, timeout=180 if local else 20, max_retries=3)
+        self.search_client = OpenAI(base_url=settings.search_url, api_key=settings.search_key, timeout=180, max_retries=3)
 
     def ask(self, prompt: str, content: str, schema: dict) -> dict:
         local = self.settings.provider == "ollama"
@@ -48,14 +51,15 @@ class AI:
         return data
 
     def embed(self, texts: list[str]) -> list[str]:
-        options = {"dimensions": VECTOR_SIZE} if self.settings.provider == "openai" else {}
+        options = {} if self.settings.local_search else {"dimensions": VECTOR_SIZE}
+        place = "ollama" if self.settings.local_search else self.settings.provider
         vectors = []
         try:
             for start in range(0, len(texts), BATCH):
-                reply = self.client.embeddings.create(model=self.embedding_model, input=texts[start : start + BATCH], encoding_format="float", **options)
+                reply = self.search_client.embeddings.create(model=self.embedding_model, input=texts[start : start + BATCH], encoding_format="float", **options)
                 vectors += [item.embedding for item in reply.data]
         except openai.OpenAIError as error:
-            raise ModelError(f"{type(error).__name__} from {self.settings.provider}") from error
+            raise ModelError(f"{type(error).__name__} from {place}") from error
         if any(len(vector) != VECTOR_SIZE for vector in vectors):
             raise ModelError(f"The embedding model must give {VECTOR_SIZE} numbers per text")
         return ["[" + ",".join(f"{number:.6f}" for number in vector) + "]" for vector in vectors]

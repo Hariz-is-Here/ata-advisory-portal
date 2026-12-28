@@ -70,3 +70,10 @@ def test_masking_leaves_ordinary_numbers():
 )
 def test_language(text, language):
     assert detect(text) == language
+
+
+def test_unclear_text_follows_the_language_on_screen(client, public, ai):
+    assert detect("Dron ukur tanah") == "en"
+    ai.replies["guard"] = {"wants": "", "category": "off_topic"}
+    body = {"question": "Dron ukur tanah", "screen_language": "ms"}
+    assert client.post("/ask", headers=public, json=body).json()["answer"].startswith("Maaf")

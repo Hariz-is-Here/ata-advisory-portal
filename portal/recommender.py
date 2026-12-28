@@ -10,6 +10,7 @@ from portal.llm import AI, object_schema
 from portal.settings import ROOT
 
 CATALOGUE = ROOT / "data" / "catalogue.csv"
+USE_CASES_MS = ROOT / "data" / "use_cases_ms.csv"
 FITS = ("strong", "partial", "weak")
 
 
@@ -77,6 +78,14 @@ def load_catalogue(path=CATALOGUE) -> list[Product]:
     return products
 
 
+def made_for(product: Product, language: str) -> str:
+    if language == "en":
+        return f"Made for: {product.use_case}."
+    with open(USE_CASES_MS, encoding="utf-8", newline="") as file:
+        malay = {row["ID"]: row["Kegunaan"] for row in csv.DictReader(file)}
+    return f"Dibuat untuk: {malay.get(product.id, product.use_case)}."
+
+
 NUMBER = {"type": ["number", "null"]}
 NEED_SCHEMA = object_schema(
     situation={"type": "string"},
@@ -105,6 +114,10 @@ PROBLEMS = {
     "budget": {"en": "starts above the budget (RM {0})", "ms": "harga bermula melebihi bajet (RM {0})"},
     "deadline": {"en": "takes {0} weeks to arrive", "ms": "mengambil masa {0} minggu untuk tiba"},
     "language": {"en": "doesn't support {0}", "ms": "tidak menyokong {0}"},
+}
+OVER_BUDGET = {
+    "en": "The price range (RM {0}) goes above the budget, so ask for a quote first.",
+    "ms": "Julat harga (RM {0}) boleh melebihi bajet, jadi minta sebut harga dahulu.",
 }
 SETTINGS_MS = {"indoor": "dalam bangunan", "outdoor": "luar bangunan"}
 
@@ -135,6 +148,13 @@ def problems(product: Product, need: dict, language: str) -> list[str]:
     return found
 
 
+def budget_note(product: Product, need: dict, language: str) -> str:
+    budget = need["budget_rm"]
+    if budget and product.lowest_price <= budget < product.highest_price:
+        return OVER_BUDGET[language].format(product.price_rm)
+    return ""
+
+
 def describe(product: Product, found: list[str]) -> str:
     return (
         f"{product.id} | {product.name} | {product.category} | {product.use_case} | setting {product.setting} | payload {product.payload_kg:g} kg | "
@@ -163,8 +183,7 @@ def finish_picks(picks: list[dict], products: list[Product], found: dict[str, li
         known = digits(describe(product, found[product_id]) + " " + need_text)
         known |= {f"{price:g}" if price < 1000 else str(int(price)) for price in prices(product.price_rm)}
         if found[product_id] or not reason or not digits(reason) <= known:
-            label = {"en": "Made for", "ms": "Dibuat untuk"}[language]
-            reason = f"{label}: {product.use_case}."
+            reason = made_for(product, language)
         if found[product_id]:
             fit = "weak"
         results.append({**asdict(product), "fit": fit, "reason": reason, "problems": found[product_id]})
@@ -198,7 +217,9 @@ def build_graph(ai: AI, products: list[Product]):
         listed = "\n".join(describe(product, found[product.id]) for product in products)
         content = f"<need>\n{state['text']}\n</need>\n\nTask in short: {state['need']['task']}\n\nCatalogue:\n{listed}\n\nWrite the reasons in {NAMES[language]}."
         reply = ai.ask("recommend", content, RANK_SCHEMA)
-        return {"picks": finish_picks(reply["picks"], products, found, state["text"], language)}
+        picks = finish_picks(reply["picks"], products, found, state["text"], language)
+        notes = {product.id: budget_note(product, state["need"], language) for product in products}
+        return {"picks": [{**pick, "note": notes[pick["id"]]} for pick in picks]}
 
     graph = StateGraph(State)
     graph.add_node("read_need", read_need)

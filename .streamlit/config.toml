@@ -14,3 +14,14 @@ primaryColor = "#0f766e"
 backgroundColor = "#ffffff"
 secondaryBackgroundColor = "#eef6f5"
 textColor = "#1f2937"
+borderColor = "#d5e3e1"
+showWidgetBorder = true
+baseRadius = "medium"
+headingFontWeights = [700, 700, 600]
+
+[theme.sidebar]
+backgroundColor = "#0b3b38"
+secondaryBackgroundColor = "#14524e"
+textColor = "#f1f8f7"
+borderColor = "#2a6b66"
+primaryColor = "#5eead4"

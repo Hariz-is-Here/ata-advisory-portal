@@ -1,6 +1,6 @@
 import pytest
 
-from portal.recommender import load_catalogue, prices, problems
+from portal.recommender import budget_note, load_catalogue, made_for, prices, problems
 
 HOSPITAL = "We need to deliver medicine across 3 floors of a hospital."
 
@@ -71,3 +71,22 @@ def test_only_one_clarifying_question(client, public, ai):
     assert (first["outcome"], first["answer"]) == ("clarify", "What should it do?")
     second = client.post("/recommend", headers=public, json={"need": "We need a robot", "asked": first["answer"], "reply": "not sure"}).json()
     assert second["outcome"] == "recommended"
+
+
+def test_catalogue_reasons_follow_the_language(client, public, ai):
+    ai.replies["need"] = need()
+    ai.replies["recommend"] = {"picks": [pick("P01", reason="Sesuai untuk hospital."), pick("P02", "partial", "Boleh guna lif."), pick("P03")]}
+    picks = client.post("/recommend", headers=public, json={"need": "Kami perlu menghantar ubat di hospital."}).json()["picks"]
+    assert picks[2]["reason"] == "Dibuat untuk: penghantaran dulang makanan di kantin dan restoran."
+    assert picks[2]["problems"] == ["tidak boleh menggunakan lif"]
+
+
+def test_every_product_has_a_malay_use_case():
+    products = load_catalogue()
+    assert all(made_for(product, "ms") != f"Dibuat untuk: {product.use_case}." for product in products)
+
+
+@pytest.mark.parametrize("budget, noted", [(45000, True), (50000, False), (None, False), (30000, False)])
+def test_price_range_that_can_pass_the_budget_is_noted(budget, noted):
+    tray_robot = next(product for product in load_catalogue() if product.id == "P03")
+    assert bool(budget_note(tray_robot, need(budget_rm=budget), "en")) == noted
