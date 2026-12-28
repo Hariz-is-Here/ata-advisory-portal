@@ -100,6 +100,7 @@ NEED_SCHEMA = object_schema(
     setting={"type": "string", "enum": ["indoor", "outdoor", "unknown"]},
     route={"type": "string"},
     needs_lift={"type": "boolean"},
+    carries={"type": "boolean"},
     load_kg=NUMBER,
     budget_rm=NUMBER,
     deadline_weeks=NUMBER,
@@ -139,11 +140,10 @@ def problems(product: Product, need: dict, language: str) -> list[str]:
     setting = product.setting.lower()
     if need["setting"] in ("indoor", "outdoor") and need["setting"] not in setting and ("indoor" in setting or "outdoor" in setting):
         add("setting", SETTINGS_MS.get(setting, setting) if language == "ms" else setting)
-    if need["load_kg"]:
-        if product.payload_kg == 0:
-            add("no_load")
-        elif product.payload_kg < need["load_kg"]:
-            add("load", product.payload_kg)
+    if (need["carries"] or need["load_kg"]) and product.payload_kg == 0:
+        add("no_load")
+    elif need["load_kg"] and product.payload_kg < need["load_kg"]:
+        add("load", product.payload_kg)
     if need["budget_rm"] and product.lowest_price > need["budget_rm"]:
         add("budget", product.price_rm)
     if need["deadline_weeks"] and product.lead_weeks > need["deadline_weeks"]:
@@ -200,7 +200,7 @@ def finish_picks(picks: list[dict], products: list[Product], found: dict[str, li
         if found[product_id]:
             fit = "weak"
         results.append({**asdict(product), "fit": fit, "reason": reason, "problems": found[product_id]})
-    results.sort(key=lambda result: FITS.index(result["fit"]))
+    results.sort(key=lambda result: (FITS.index(result["fit"]), bool(result["problems"])))
     return results[:3]
 
 

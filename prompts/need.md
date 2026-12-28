@@ -9,6 +9,7 @@ Fill in:
 - setting: indoor, outdoor or unknown. Rooms, wards, lobbies, offices, counters and halls are indoor. Perimeters, land, fields and substations are outdoor.
 - route: where the machine moves while it does the job, in a few English words, such as "around the canteen on the ground floor" or "from the pharmacy to wards on other floors". "Di tingkat bawah" means on the ground floor.
 - needs_lift: true if that route goes from one floor to another. False if it stays on one floor.
+- carries: true if the machine has to bring things from one place to another, such as medicine, linen or food. Cleaning, guarding, inspecting, guiding people, answering questions and sending messages are not carrying.
 - load_kg: the heaviest load in kg, only if the text gives a weight. Otherwise null.
 - budget_rm: the most they can pay in RM, only if stated. "50k" is 50000. Otherwise null.
 - deadline_weeks: how many weeks until they need it, only if stated. One month is 4 weeks. Otherwise null.

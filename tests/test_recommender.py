@@ -7,7 +7,7 @@ HOSPITAL = "We need to deliver medicine across 3 floors of a hospital."
 
 def need(**changes):
     base = {
-        "situation": "", "clear": True, "question": "", "task": "deliver medicine", "setting": "indoor", "needs_lift": True,
+        "situation": "", "clear": True, "question": "", "task": "deliver medicine", "setting": "indoor", "needs_lift": True, "carries": False,
         "load_kg": None, "budget_rm": None, "deadline_weeks": None, "languages": [],
     }
     return {**base, **changes}
@@ -71,6 +71,14 @@ def test_only_one_clarifying_question(client, public, ai):
     assert (first["outcome"], first["answer"]) == ("clarify", "What should it do?")
     second = client.post("/recommend", headers=public, json={"need": "We need a robot", "asked": first["answer"], "reply": "not sure"}).json()
     assert second["outcome"] == "recommended"
+
+
+def test_something_that_cannot_carry_comes_after_a_delivery_robot(client, public, ai):
+    ai.replies["need"] = need(carries=True)
+    ai.replies["recommend"] = {"picks": [pick("P01"), pick("P12", "partial"), pick("P02", "weak")]}
+    picks = client.post("/recommend", headers=public, json={"need": "Deliver medicine across 3 floors"}).json()["picks"]
+    assert [(p["id"], p["fit"]) for p in picks] == [("P01", "strong"), ("P02", "weak"), ("P12", "weak")]
+    assert picks[2]["problems"] == ["not made to carry loads"]
 
 
 def test_no_question_when_the_job_is_known(client, public, ai):
