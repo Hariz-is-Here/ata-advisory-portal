@@ -1,6 +1,6 @@
 import pytest
 
-from portal.recommender import budget_note, load_catalogue, made_for, prices, problems
+from portal.recommender import budget_note, false_claim, load_catalogue, made_for, prices, problems
 
 HOSPITAL = "We need to deliver medicine across 3 floors of a hospital."
 
@@ -108,3 +108,19 @@ def test_robots_never_climb_stairs(client, public, ai):
     ai.replies["recommend"] = {"picks": [pick("P01", reason="It can climb stairs."), pick("P02"), pick("P12", "weak")]}
     picks = client.post("/recommend", headers=public, json={"need": HOSPITAL}).json()["picks"]
     assert picks[0]["reason"] == "Made for: Medicine and specimen delivery in hospitals with locked drawers."
+
+
+@pytest.mark.parametrize(
+    "product_id, reason, wrong",
+    [
+        ("P04", "Robot ini menyokong bahasa Mandarin dan Tamil, serta boleh naik lif.", True),
+        ("P04", "Robot ini menyambut pelawat, tetapi tidak boleh naik lif.", False),
+        ("P01", "It has locked drawers, and can ride lifts to reach all three floors.", False),
+        ("P01", "It has locked drawers but cannot use lifts.", True),
+        ("P05", "It answers questions but cannot move or ride lifts.", False),
+        ("P04", "It greets visitors in lobbies.", False),
+    ],
+)
+def test_reason_must_agree_with_the_catalogue_about_lifts(product_id, reason, wrong):
+    product = next(product for product in load_catalogue() if product.id == product_id)
+    assert false_claim(reason, product) == wrong

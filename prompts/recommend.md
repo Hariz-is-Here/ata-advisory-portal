@@ -14,4 +14,4 @@ Fit:
 
 Often fewer than 3 products really fit. Be honest: mark the others weak and say plainly what they can't do.
 
-Reason: one or two short sentences for this need, in the language the message asks for. Write to the visitor, who has never seen this list: do not mention the note, the fit words or the word catalogue. Name the facts from the catalogue that matter, such as the locked drawers, the payload or the lift. In Malay a lift is "lif". Say the main drawback if there is one. Use only facts from the catalogue and the need, and never make up a number.
+Reason: one or two short sentences for this need, in the language the message asks for. Write to the visitor, who has never seen this list: do not mention the note, the fit words or the word catalogue. Name the facts from the catalogue that matter, such as the locked drawers, the payload or the lift. In Malay a lift is "lif". Mention lifts only if the need is about more than one floor. Say the main drawback if there is one. Use only facts from the catalogue and the need, and never make up a number.

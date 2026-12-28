@@ -13,7 +13,10 @@ CATALOGUE = ROOT / "data" / "catalogue.csv"
 USE_CASES_MS = ROOT / "data" / "use_cases_ms.csv"
 FITS = ("strong", "partial", "weak")
 LANGUAGE_WORDS = re.compile(r"\b(BM|bahasa|melayu|malay|english|inggeris|chinese|mandarin|cina|tamil|languages?)\b", re.I)
-FALSE_CLAIMS = re.compile(r"\b(stairs?|tangga)\b", re.I)
+STAIRS = re.compile(r"\b(stairs?|tangga)\b", re.I)
+LIFT = re.compile(r"\b(lifts?|lif)\b", re.I)
+DENIED = re.compile(r"\b(not|no|cannot|without|tidak|tanpa|bukan|tiada)\b|n't", re.I)
+CLAUSES = re.compile(r"[.,;]|\b(?:but|although|tetapi|namun|walaupun)\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -170,6 +173,12 @@ def digits(text: str) -> set[str]:
     return {number.replace(",", "") for number in re.findall(r"\d+(?:[.,]\d+)*", text)}
 
 
+def false_claim(reason: str, product: Product) -> bool:
+    about_lifts = [clause for clause in CLAUSES.split(reason) if LIFT.search(clause)]
+    wrong = any(bool(DENIED.search(clause)) == product.lift for clause in about_lifts)
+    return wrong or bool(STAIRS.search(reason))
+
+
 def finish_picks(picks: list[dict], products: list[Product], found: dict[str, list[str]], need_text: str, language: str) -> list[dict]:
     by_id = {product.id: product for product in products}
     chosen = {}
@@ -185,7 +194,7 @@ def finish_picks(picks: list[dict], products: list[Product], found: dict[str, li
         product = by_id[product_id]
         known = digits(describe(product, found[product_id], language) + " " + need_text)
         known |= {f"{price:g}" if price < 1000 else str(int(price)) for price in prices(product.price_rm)}
-        if found[product_id] or not reason or FALSE_CLAIMS.search(reason) or not digits(reason) <= known:
+        if found[product_id] or not reason or false_claim(reason, product) or not digits(reason) <= known:
             reason = made_for(product, language)
         if found[product_id]:
             fit = "weak"
