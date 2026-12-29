@@ -9,6 +9,10 @@ There are two roles. An admin (an ATA officer) uploads and deletes documents and
 
 **Demo video:** [docs/demo.mp4](docs/demo.mp4), about 3 minutes, with captions. It shows both features and both roles. The waiting times are shortened.
 
+
+https://github.com/user-attachments/assets/b4dd8b0b-bd38-42f1-b541-b228b553aff5
+
+
 ## Run it
 
 This is the setup with Ollama. It needs no API key and nothing leaves your computer.
